@@ -1,0 +1,18 @@
+{
+  "name": "fiber-agent-auction",
+  "private": true,
+  "type": "module",
+  "description": "Agents bid for priority on congested AI inference; each request is paid with a Fiber hold invoice that settles only on delivery.",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\"",
+    "nodes": "node scripts/nodes.mjs",
+    "market": "node src/market/main.mjs",
+    "provider": "node src/provider/main.mjs",
+    "agent": "node src/agent/cli.mjs",
+    "monitor": "node src/monitor/main.mjs"
+  },
+  "dependencies": {
+    "@ckb-ccc/core": "^1.12.0"
+  }
+}

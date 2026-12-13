@@ -4,3 +4,7 @@
 *.key
 keys/
 node_modules/
+*.db
+*.db-*
+*.log
+spike/nodes/
