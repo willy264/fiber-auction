@@ -1,0 +1,6 @@
+.data/
+.env
+.env.*
+*.key
+keys/
+node_modules/
