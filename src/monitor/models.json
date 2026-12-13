@@ -1,0 +1,18 @@
+{
+  "_note": "Chosen on 2026-12-13 from GET https://openrouter.ai/api/v1/models (466 models) and checked against /models/{slug}/endpoints. Endpoint counts are from that day. OpenRouter publishes no traffic ranking in the public API, so 'high-traffic' means current flagship/workhorse models plus open-weights models served by many providers. ~-prefixed alias slugs (e.g. ~google/gemini-pro-latest) return 0 endpoints, so only concrete slugs are listed.",
+  "models": [
+    { "slug": "anthropic/claude-sonnet-5.5", "why": "current Claude Sonnet", "endpoints_seen": 5 },
+    { "slug": "anthropic/claude-opus-5.5", "why": "current Claude Opus", "endpoints_seen": 6 },
+    { "slug": "openai/gpt-6.2-sol", "why": "current everyday GPT (Sol tier)", "endpoints_seen": 6 },
+    { "slug": "google/gemini-3.8-flash", "why": "latest Gemini Flash; has flex/priority service tiers", "endpoints_seen": 6 },
+    { "slug": "google/gemini-4-argon", "why": "Gemini 4 flagship reasoning model (Pro class)", "endpoints_seen": 5 },
+    { "slug": "deepseek/deepseek-v4-pro", "why": "DeepSeek V4 Pro (has official peak pricing)", "endpoints_seen": 10 },
+    { "slug": "deepseek/deepseek-v4.1-flash", "why": "DeepSeek flash, open weights, many providers", "endpoints_seen": 36 },
+    { "slug": "qwen/qwen3.8-27b", "why": "Qwen open weights, many providers", "endpoints_seen": 23 },
+    { "slug": "meta-llama/llama-3.3-70b-instruct", "why": "Llama open weights", "endpoints_seen": 7 },
+    { "slug": "openai/gpt-oss-120b", "why": "OpenAI open weights, many providers", "endpoints_seen": 20 }
+  ],
+  "statuspages": [
+    { "provider": "anthropic", "url": "https://status.claude.com/api/v2/summary.json" }
+  ]
+}
