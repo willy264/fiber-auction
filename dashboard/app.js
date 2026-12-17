@@ -83,6 +83,9 @@ function schedule(...what) {
 // ---------- data access (live API, or the fixture in demo mode) ----------
 async function api(path, opts) {
   if (DEMO) return demoApi(path);
+  // With the admin token saved, the market also returns each request's answer (otherwise it is the agent's alone).
+  const token = localStorage.getItem(TOKEN_KEY);
+  if (token && !opts) opts = { headers: { authorization: `Bearer ${token}` } };
   const res = await fetch(path, opts);
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw Object.assign(new Error(body.error ?? `HTTP ${res.status}`), { status: res.status });
@@ -93,6 +96,10 @@ async function loadMarket() {
   try {
     const m = await api("/v1/market");
     S.market = m;
+    if (!S.backlog) { // once per page load: the newest requests, so a page opened mid-run is not empty
+      S.backlog = true;
+      try { for (const v of (await api("/v1/requests?recent=40")).requests ?? []) upsertReq(v, false); } catch {}
+    }
     for (const v of m.open ?? []) upsertReq(v, false);
     if (!DEMO) setConn(sse.ok, sse.ok ? "live" : "live updates reconnecting…");
   } catch {
@@ -408,6 +415,7 @@ function renderProof(v, pr) {
   parts.push(h("h3", {}, "State history"), h("ol", { class: "timeline" }, (v.history ?? []).map((x, i) =>
     h("li", {}, i ? h("span", { class: "arrow" }, "→ ") : null, pill(x.state), h("span", { class: "t" }, i ? `+${((x.at - t0) / 1000).toFixed(1)} s` : clock(x.at))))));
   if (v.answer) parts.push(h("h3", {}, "Delivered answer"), h("p", { class: "note" }, v.answer.length > 220 ? v.answer.slice(0, 220) + "…" : v.answer));
+  else if (v.state === "Settled" && !DEMO) parts.push(h("h3", {}, "Delivered answer"), h("p", { class: "note" }, "Private to the agent (shown here only with the admin token saved under Demo controls)."));
   box.replaceChildren(...parts);
 }
 

@@ -12,7 +12,7 @@
 // node's hold invoice can be settled only with K, and the market reveals K only once it holds a valid answer.
 // K is stored in the market DB, never passed to the market's own Fiber (hub) node.
 import { EventEmitter } from "node:events";
-import { randomBytes, createHash } from "node:crypto";
+import { randomBytes, createHash, timingSafeEqual } from "node:crypto";
 import { clearRound, basePrice } from "./auction.mjs";
 
 export const FINAL = new Set(["Settled", "Cancelled", "Unpaid", "Expired", "Withdrawn", "Rejected"]);
@@ -66,7 +66,7 @@ export function makeEngine({ db, log, providers, dispatch, config = {} }) {
     r.updated_at = Date.now();
     upsert.run(r.id, r.state, toJson(r));
     if (FINAL.has(r.state)) reqs.delete(r.id);
-    ev.emit("request", view(r), event);
+    ev.emit("request", publicView(view(r)), event); // public feed: no answer, no invoice
     ev.emit(`req:${r.id}`, view(r));
   }
 
@@ -167,6 +167,7 @@ export function makeEngine({ db, log, providers, dispatch, config = {} }) {
     const now = Date.now();
     const r = {
       id: "r_" + randomBytes(8).toString("hex"),
+      key: randomBytes(16).toString("hex"), // the agent's secret for this request: full view, raise, withdraw
       agent, model, messages, max_tokens, bid, max_total,
       submitted_at: now, deadline_at: now + deadline_ms,
       state: "Queued", history: [{ state: "Queued", at: now }],
@@ -179,7 +180,14 @@ export function makeEngine({ db, log, providers, dispatch, config = {} }) {
     } else {
       save(r, "Queued");
     }
-    return view(r);
+    return { ...view(r), key: r.key };
+  }
+
+  /** Does `key` belong to request `id`? (constant-time compare) */
+  function owns(id, key) {
+    const r = reqs.get(id) ?? (() => { const row = db.prepare("SELECT json FROM requests WHERE id = ?").get(id); return row ? fromJson(row.json) : null; })();
+    if (!r?.key || typeof key !== "string" || key.length !== r.key.length) return false;
+    return timingSafeEqual(Buffer.from(key), Buffer.from(r.key));
   }
 
   function raise(id, bid) {
@@ -425,12 +433,25 @@ export function makeEngine({ db, log, providers, dispatch, config = {} }) {
       config: { roundMs: cfg.roundMs, reserve: cfg.reserve.toString(), payWindowMs: cfg.payWindowMs, serveTimeoutMs: cfg.serveTimeoutMs },
       models: models.map((m) => ({ model: m, queued: queueOf(m).length, free_slots: modelProviders(m).reduce((s, p) => s + freeSlots(p), 0) })),
       providers: providerStats(),
-      open: [...reqs.values()].map(view),
+      open: [...reqs.values()].map((r) => publicView(view(r))),
       round: roundNo,
     };
   }
 
-  return { submit, raise, withdraw, get, waitChange, closeRound, reconcile, start, stop, snapshot, recentRounds, providerStats, events: ev, providers };
+  /** The newest requests, public view (the dashboard's backlog). */
+  function recent(limit = 40) {
+    return db.prepare("SELECT json FROM requests ORDER BY rowid DESC LIMIT ?").all(limit).map((row) => publicView(view(fromJson(row.json))));
+  }
+
+  return { submit, owns, recent, raise, withdraw, get, waitChange, closeRound, reconcile, start, stop, snapshot, recentRounds, providerStats, events: ev, providers };
+}
+
+/** What anyone may see: the answer and the invoice belong to the agent alone. The preimage stays: it is published
+ * in the round log once the request settles. */
+export function publicView(v) {
+  if (!v) return v;
+  const { answer, invoice, ...rest } = v;
+  return rest;
 }
 
 function httpError(status, message) {

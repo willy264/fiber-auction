@@ -127,3 +127,40 @@ test("autobidder: bids fall when spending runs ahead of budget", () => {
   for (let i = 0; i < 5; i++) b.record(100);
   assert.ok(b.bid() < first, `bid ${b.bid()} should be below ${first}`);
 });
+
+test("server: the answer and invoice are the agent's alone; raise/withdraw need the request key", async () => {
+  const s = await setup();
+  try {
+    const w = s.net.agentWallet("a1");
+    const agent = makeAgent({ id: "a1", marketUrl: s.url, node: agentNodeFor(s.net, w), caps: { maxPerRequest: 5000n, maxPerHour: 100000n } });
+    const r = await agent.chat({ model: "m", messages: [{ role: "user", content: "hi" }], bid: 10n });
+    assert.equal(r.answer, "hello"); // the SDK (with its key) gets the answer
+    const pub = await (await fetch(`${s.url}/v1/requests/${r.id}`)).json();
+    assert.equal(pub.state, "Settled");
+    assert.equal(pub.answer, undefined, "a stranger must not see the answer");
+    assert.equal(pub.preimage, r.receipt.preimage, "the preimage is public after settle (it is in the log)");
+    const adminView = await (await fetch(`${s.url}/v1/requests/${r.id}`, { headers: { authorization: "Bearer t" } })).json();
+    assert.equal(adminView.answer, "hello");
+    const list = await (await fetch(`${s.url}/v1/requests?recent=5`)).json();
+    assert.equal(list.requests[0].id, r.id);
+    assert.equal(list.requests[0].answer, undefined);
+    assert.equal(list.requests[0].key, undefined);
+
+    // A queued request: a stranger can neither withdraw it nor raise its bid; the owner can.
+    // The first raw request takes the only slot (and never pays); the second has to queue.
+    const post = async () => (await fetch(`${s.url}/v1/requests`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ agent: "a2", model: "m", messages: [{ role: "user", content: "x" }], max_tokens: 8, bid: "1", max_total: "5000" }) })).json();
+    await post();
+    const sub = await post();
+    assert.equal(sub.state, "Queued");
+    assert.match(sub.key, /^[0-9a-f]{32}$/);
+    assert.equal((await fetch(`${s.url}/v1/requests/${sub.id}`, { method: "DELETE" })).status, 403);
+    assert.equal((await fetch(`${s.url}/v1/requests/${sub.id}/bid`, { method: "POST", headers: { "content-type": "application/json", "x-request-key": "0".repeat(32) }, body: JSON.stringify({ bid: "99" }) })).status, 403);
+    const raised = await fetch(`${s.url}/v1/requests/${sub.id}/bid`, { method: "POST", headers: { "content-type": "application/json", "x-request-key": sub.key }, body: JSON.stringify({ bid: "2" }) });
+    assert.equal(raised.status, 200);
+    const gone = await fetch(`${s.url}/v1/requests/${sub.id}`, { method: "DELETE", headers: { "x-request-key": sub.key } });
+    assert.equal(gone.status, 200);
+    assert.equal((await gone.json()).state, "Withdrawn");
+  } finally {
+    s.close();
+  }
+});

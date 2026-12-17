@@ -1,13 +1,15 @@
 // The market's HTTP API (and the dashboard's static files).
 //
 // Agents
-//   POST   /v1/requests                 submit {agent, model, messages, max_tokens, bid, max_total, deadline_ms}
-//   GET    /v1/requests/:id?since=v&wait=ms   long-poll a request; the invoice appears in state Invoiced,
-//                                        the answer and the receipt secret only in state Settled
-//   POST   /v1/requests/:id/bid         raise a queued bid {bid}
-//   DELETE /v1/requests/:id             withdraw a queued request
+//   POST   /v1/requests                 submit {agent, model, messages, max_tokens, bid, max_total, deadline_ms};
+//                                        the reply carries `key`, the agent's secret for this request
+//   GET    /v1/requests/:id?since=v&wait=ms   long-poll a request. With header x-request-key: the invoice (state
+//                                        Invoiced) and the answer (Settled). Without it: the public view only
+//   POST   /v1/requests/:id/bid         raise a queued bid {bid}       (needs x-request-key)
+//   DELETE /v1/requests/:id             withdraw a queued request      (needs x-request-key)
 // Public (anyone can audit)
 //   GET    /v1/market                   queues, providers, reputation, config
+//   GET    /v1/requests?recent=40       newest requests, public view (no answers, no invoices)
 //   GET    /v1/rounds?limit=            recent rounds with every bid
 //   GET    /v1/log?from=&to=            signed, hash-chained log entries + the market's public key
 //   GET    /v1/anchors                  CKB anchors of the log
@@ -20,6 +22,7 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { join, extname, normalize } from "node:path";
 import { readJson } from "../provider/adapter.mjs";
+import { publicView } from "./engine.mjs";
 
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".json": "application/json" };
 const json = (v) => JSON.stringify(v, (k, x) => (typeof x === "bigint" ? x.toString() : x));
@@ -45,20 +48,28 @@ export function makeServer({ engine, log, anchors = null, proof = null, admin = 
       const p = url.pathname;
       let m;
       if (req.method === "OPTIONS") {
-        res.writeHead(204, { "access-control-allow-origin": "*", "access-control-allow-methods": "GET,POST,DELETE", "access-control-allow-headers": "content-type,authorization" });
+        res.writeHead(204, { "access-control-allow-origin": "*", "access-control-allow-methods": "GET,POST,DELETE", "access-control-allow-headers": "content-type,authorization,x-request-key" });
         return res.end();
       }
       if (req.method === "POST" && p === "/v1/requests") return send(201, engine.submit(await readJson(req)));
+      // The agent proves it owns a request with the key it got on submit (header x-request-key); admin sees all.
+      const isAdmin = !!adminToken && req.headers.authorization === `Bearer ${adminToken}`;
+      const owner = (id) => isAdmin || engine.owns(id, req.headers["x-request-key"]);
+      if (req.method === "GET" && p === "/v1/requests") return send(200, { requests: engine.recent(Math.min(Number(url.searchParams.get("recent") ?? 40), 200)) });
       if ((m = p.match(/^\/v1\/requests\/(r_[0-9a-f]{16})$/))) {
         if (req.method === "GET") {
           const since = Number(url.searchParams.get("since") ?? -1);
           const wait = Math.min(Number(url.searchParams.get("wait") ?? 0), 30_000);
           const v = wait > 0 ? await engine.waitChange(m[1], since, wait) : engine.get(m[1]);
-          return v ? send(200, v) : send(404, { error: "not found" });
+          if (!v) return send(404, { error: "not found" });
+          return send(200, owner(m[1]) ? v : publicView(v));
         }
-        if (req.method === "DELETE") return send(200, engine.withdraw(m[1]));
+        if (req.method === "DELETE") return owner(m[1]) ? send(200, engine.withdraw(m[1])) : send(403, { error: "x-request-key required" });
       }
-      if ((m = p.match(/^\/v1\/requests\/(r_[0-9a-f]{16})\/bid$/)) && req.method === "POST") return send(200, engine.raise(m[1], (await readJson(req)).bid));
+      if ((m = p.match(/^\/v1\/requests\/(r_[0-9a-f]{16})\/bid$/)) && req.method === "POST") {
+        if (!owner(m[1])) return send(403, { error: "x-request-key required" });
+        return send(200, engine.raise(m[1], (await readJson(req)).bid));
+      }
       if (req.method === "GET" && p === "/v1/market") return send(200, { ...engine.snapshot(), log_tip: log.tip(), log_public_key: log.publicKeyHex });
       if (req.method === "GET" && p === "/v1/rounds") return send(200, { rounds: engine.recentRounds(Math.min(Number(url.searchParams.get("limit") ?? 50), 500)) });
       if (req.method === "GET" && p === "/v1/log") {

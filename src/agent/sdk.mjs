@@ -21,10 +21,12 @@ export function makeAgent({ id, marketUrl, node, caps, onEvent = () => {} }) {
   const maxPerRequest = BigInt(caps.maxPerRequest);
   const maxPerHour = BigInt(caps.maxPerHour);
 
-  async function api(method, path, body) {
+  async function api(method, path, body, key) {
+    const headers = body ? { "content-type": "application/json" } : {};
+    if (key) headers["x-request-key"] = key; // proves this agent owns the request: needed to see the answer
     const res = await fetch(`${marketUrl}${path}`, {
       method,
-      headers: body ? { "content-type": "application/json" } : {},
+      headers,
       body: body ? JSON.stringify(body, (k, v) => (typeof v === "bigint" ? v.toString() : v)) : undefined,
     });
     const j = await res.json().catch(() => ({}));
@@ -45,6 +47,7 @@ export function makeAgent({ id, marketUrl, node, caps, onEvent = () => {} }) {
     if (maxTotal <= 0n) return { state: "Rejected", reason: "hourly budget used up (agent cap)" };
     if (BigInt(bid) > maxTotal) bid = maxTotal;
     let v = await api("POST", "/v1/requests", { agent: id, model, messages, max_tokens, bid, max_total: maxTotal, deadline_ms });
+    const key = v.key;
     onEvent(v);
     let paid = false;
     const t0 = Date.now();
@@ -63,13 +66,13 @@ export function makeAgent({ id, marketUrl, node, caps, onEvent = () => {} }) {
           paid = false;
           onEvent({ ...v, event: "Refused", reason: problem });
           // Stop here without paying; the market cancels the invoice when the pay window ends.
-          while (!FINAL.has(v.state)) v = await api("GET", `/v1/requests/${v.id}?since=${v.version}&wait=25000`);
+          while (!FINAL.has(v.state)) v = await api("GET", `/v1/requests/${v.id}?since=${v.version}&wait=25000`, undefined, key);
           break;
         }
         await node.sendPayment({ invoice: v.invoice });
         onEvent({ ...v, event: "Paid" });
       }
-      v = await api("GET", `/v1/requests/${v.id}?since=${v.version}&wait=25000`);
+      v = await api("GET", `/v1/requests/${v.id}?since=${v.version}&wait=25000`, undefined, key);
       onEvent(v);
     }
     const out = { id: v.id, state: v.state, reason: v.reason, amount: v.amount, priority_price: v.priority_price, provider: v.provider, round: v.round, mode: v.mode, ttft_ms: v.ttft_ms, wall_ms: Date.now() - t0 };
