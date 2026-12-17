@@ -202,3 +202,23 @@ test("validation errors", () => {
   assert.throws(() => engine.submit({ agent: "a", model: "tiny", messages: msg }), /max_total/);
   assert.throws(() => engine.submit({ agent: "a", model: "tiny", messages: msg, max_total: 5n, bid: -1n }), /bid/);
 });
+
+test("provider stats survive a market restart (they go into anchors, whose counts may never go down)", async () => {
+  const db = new DatabaseSync(":memory:");
+  const first = setup({ db });
+  const w = first.net.agentWallet("a1");
+  for (let i = 0; i < 2; i++) {
+    const v0 = first.engine.submit({ agent: "a1", model: "tiny", messages: msg, bid: 0n, max_total: 10_000n });
+    assert.equal((await payWhenInvoiced(first.engine, w, v0.id)).state, "Settled");
+  }
+  const unpaid = first.engine.submit({ agent: "a1", model: "tiny", messages: msg, bid: 0n, max_total: 10_000n });
+  assert.equal((await payWhenInvoiced(first.engine, w, unpaid.id, { pay: false })).state, "Unpaid");
+  first.engine.stop();
+  const before = first.engine.providerStats()[0];
+  assert.deepEqual([before.delivered, before.unpaid], [2, 1]);
+
+  const second = setup({ db }); // a new engine on the same database = a restarted market
+  const after = second.engine.providerStats()[0];
+  assert.deepEqual([after.delivered, after.cancelled, after.unpaid, after.median_ttft_ms], [before.delivered, before.cancelled, before.unpaid, before.median_ttft_ms]);
+  second.engine.stop();
+});

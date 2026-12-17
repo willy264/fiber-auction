@@ -126,11 +126,10 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 
 ## 7. Next steps, in order
 
-1. The market was restarted at 12:56 UTC on 17 Dec with the privacy fix, typed anchors and Biscuit tokens. After 10+ minutes, run `node scripts/verify-anchors.mjs`: it should print "on-chain rules: ENFORCED".
-2. **M12 Docker kit (written, uncommitted, untested):** start Docker Desktop, `docker compose -f docker/compose.yml up --build`. First run: model download + 6 faucet claims + ~15 min of channel opening. Fix whatever breaks, then commit.
-3. **Ask the owner** before spending on the VM: the "hosted page" half of M12 and a public hub need it.
-4. M13: demo video script and recording (owner), interview evidence (research/D).
-5. "Could" items: M10 reserved lanes, M11 encrypted-answer mode.
+1. **M12 Docker kit (written, uncommitted, untested):** start Docker Desktop, `docker compose -f docker/compose.yml up --build`. First run: model download + 6 faucet claims + ~15 min of channel opening. Fix whatever breaks, then commit.
+2. **Ask the owner** before spending on the VM: the "hosted page" half of M12 and a public hub need it.
+3. M13: demo video script and recording (owner), interview evidence (research/D).
+4. "Could" items: M10 reserved lanes, M11 encrypted-answer mode.
 
 ## 8. Known issues and lessons (read before debugging)
 
@@ -158,6 +157,7 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 
 ## Log (newest first)
 
+- **17 Dec (typed anchors live):** The market's anchor chain is now typed (Type ID `0xa057bbacc7a801d1…`, genesis tx `0x7054ce9b…5cea`). Anchors #1 (records 1–1337) and #2 pass `verify-anchors.mjs`, which reports "on-chain rules: ENFORCED". **Bug found and fixed:** provider stats were in memory only and reset when the market restarted. Under the type script, the next anchor would then have lowered the counts and CKB would have rejected it, so anchoring would have stopped for good. The engine now rebuilds the stats from the requests table at startup (test added; 45 pass). The old untyped chain (#1–#6, written during the replay) is retired.
 - **17 Dec (M8):** Biscuit RPC auth on provA/provB. The market's token works for invoices only; on the live nodes it is refused for node_info, list_channels, list_peers, send_payment and shutdown_channel. A real ask settled through it, chaos crash and hang passed (refunds through it), and spike e1 on provB passed through the owner token. `nodes.mjs` also gained `fund --if-low --wait` (for Docker).
 - **17 Dec (Gate 2):** 1-hour load replay passed: 1,014 requests, 0 left open, every Fiber balance reconciled to the shannon; peak priority price 0.0123 CKB vs 0.0006 calm. `replay.mjs` now does the Gate 2 reconciliation itself. Details in `spike/RESULTS.md`.
 - **17 Dec (M7b, 50a077e):** Anchor type script written in Rust, 8 KB, deployed to testnet. Live test: genesis + append accepted; skip-a-seq, lowered stats, destroy and fork all rejected by CKB with the script's own codes (7, 11, 13, 15) although the market's key signed them. **Work in progress, uncommitted:** (a) M8 Biscuit: `src/fiber/clients.mjs` (`nodeClient`), every script switched to it, `nodes.mjs biscuit`; the scoping was verified on a throwaway fnn (scoped token: invoices only; expired token refused), but it is **not yet applied to provA/provB** (needs `nodes.mjs biscuit`, then restart those two nodes, after the replay); (b) M12 Docker kit: `docker/Dockerfile`, `docker/run.sh`, `docker/compose.yml`, `.dockerignore`, `nodes.mjs fund --if-low --wait`, `FAA_HOST`/`FAA_LLAMA` env; **not yet built or run** (Docker Desktop was not running).

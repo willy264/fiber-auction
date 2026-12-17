@@ -77,16 +77,24 @@ export function makeEngine({ db, log, providers, dispatch, config = {} }) {
     if (FINAL.has(state)) logOutcome(r);
   }
 
-  function logOutcome(r) {
+  function countOutcome(r) {
     const s = stats.get(r.provider);
-    if (s) {
-      if (r.state === "Settled") {
-        s.delivered++;
-        if (r.ttft_ms != null) s.ttfts.push(r.ttft_ms);
-        if (s.ttfts.length > 500) s.ttfts.shift();
-      } else if (r.state === "Cancelled") s.cancelled++;
-      else if (r.state === "Unpaid") s.unpaid++;
-    }
+    if (!s) return;
+    if (r.state === "Settled") {
+      s.delivered++;
+      if (r.ttft_ms != null) s.ttfts.push(r.ttft_ms);
+      if (s.ttfts.length > 500) s.ttfts.shift();
+    } else if (r.state === "Cancelled") s.cancelled++;
+    else if (r.state === "Unpaid") s.unpaid++;
+  }
+  // Provider stats are cumulative over the market's whole history, not since the last restart: they go into the CKB
+  // anchors, whose type script rejects any anchor where a provider's counts go down.
+  for (const row of db.prepare("SELECT json FROM requests WHERE state IN ('Settled', 'Cancelled', 'Unpaid') ORDER BY rowid").all()) {
+    countOutcome(fromJson(row.json));
+  }
+
+  function logOutcome(r) {
+    countOutcome(r);
     log.append("outcome", {
       req: r.id,
       agent: r.agent,
