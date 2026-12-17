@@ -1,0 +1,27 @@
+[package]
+name = "faa-anchor-type"
+version = "0.1.0"
+edition = "2024"
+description = "CKB type script: the market's anchor cells form one append-only chain (build plan M7b)"
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "faa-anchor-type"
+path = "src/main.rs"
+test = false
+
+[dependencies]
+ckb-std = { version = "=1.0.2", default-features = false, features = ["allocator", "dummy-atomic"] }
+
+[dev-dependencies]
+blake2b-ref = "=0.3.1" # reference for the CkbHasher test
+
+[profile.release]
+overflow-checks = true
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

@@ -1,0 +1,18 @@
+{
+  "note": "FAA1 anchor-chain type script (contracts/anchor-type). Referenced by data hash.",
+  "codeHash": "0x7930ca05ccc71e26c0eb82353aeb448ee579eb6e0b2fca0adbe4c884422837b1",
+  "hashType": "data2",
+  "cellDep": {
+    "outPoint": {
+      "txHash": "0x3b33a2844058f83a7b6ebaea681e71f6adc1a881b18541a9b75e16b59e69d2f8",
+      "index": 0
+    },
+    "depType": "code"
+  },
+  "binary": "contracts/anchor-type/build/faa-anchor-type",
+  "binarySha256": "93133a8ca9778b5102b6458e78acd8620f7f26812ee6b3b271e2c808363fd224",
+  "binaryBytes": 8072,
+  "network": "ckb-testnet",
+  "explorer": "https://testnet.explorer.nervos.org/transaction/0x3b33a2844058f83a7b6ebaea681e71f6adc1a881b18541a9b75e16b59e69d2f8",
+  "deployedAt": "2026-12-17T12:22:06.958Z"
+}

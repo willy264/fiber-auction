@@ -11,7 +11,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { ccc } from "@ckb-ccc/core";
-import { openTestnet, walkAnchors, findLiveAnchor, EXPLORER_TX } from "../src/anchor/anchor.mjs";
+import { openTestnet, walkAnchors, findLiveAnchor, loadAnchorType, EXPLORER_TX } from "../src/anchor/anchor.mjs";
 import { verifyAnchors } from "../src/anchor/verify.mjs";
 
 const { values: o } = parseArgs({
@@ -69,6 +69,13 @@ try {
     for (const p of a.providers) console.log(`      provider ${p.id}: delivered ${p.delivered}, cancelled ${p.cancelled}, unpaid ${p.unpaid}, median TTFT ${p.medianTtftMs} ms`);
     for (const e of r.errors) console.log(`      - ${e}`);
   }
+  // 4. Is the chain enforced on-chain? Every anchor must carry the deployed type script (config/anchor-type.json,
+  // contracts/anchor-type) with one Type ID; then CKB itself rejects forks, gaps, rewrites and deletion.
+  const T = loadAnchorType();
+  const typed = T && anchors.every((a) => a.type?.codeHash === T.codeHash && a.type?.hashType === T.hashType && a.type?.args === anchors[0].type.args);
+  console.log(typed
+    ? `on-chain rules: ENFORCED by type script ${T.codeHash.slice(0, 18)}… (Type ID ${anchors[0].type.args.slice(0, 18)}…): no fork, gap, rewrite or deletion is possible`
+    : "on-chain rules: not enforced (untyped anchors): this chain is only as append-only as the market's key holder");
   const oldest = anchors[anchors.length - 1];
   if (oldest.seq > 1) console.log(`(walked ${anchors.length} anchors; older ones before #${oldest.seq} not checked, raise --n)`);
   console.log(failed ? `${failed} of ${anchors.length} anchors FAILED` : `all ${anchors.length} anchors PASS`);

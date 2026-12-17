@@ -1,0 +1,45 @@
+{
+  "codeHash": "0x7930ca05ccc71e26c0eb82353aeb448ee579eb6e0b2fca0adbe4c884422837b1",
+  "steps": [
+    {
+      "name": "genesis anchor accepted",
+      "ok": true,
+      "tx": "https://testnet.explorer.nervos.org/transaction/0x6692f60ffa1541987db5c96bbe84a6aebd4241ca05f54102e2bfefc54014b85c"
+    },
+    {
+      "name": "append anchor accepted",
+      "ok": true,
+      "tx": "https://testnet.explorer.nervos.org/transaction/0x935c8b72d1e2ea060ce03437d14814bfb4e6b7fe2d5f6526f538ec6c8f91078a"
+    },
+    {
+      "name": "live anchor found by its Type ID",
+      "ok": true,
+      "detail": "seq 2, args 0x31113c615755c78d…"
+    },
+    {
+      "name": "skip a seq (3 -> 4)",
+      "ok": true,
+      "detail": "rejected, exit code 7 (want 7)",
+      "error": "Client request error TransactionFailedToVerify: Verification failed Script(TransactionScriptError { source: Inputs[0].Type, cause: ValidationFailure: see error code 7 on page https://nervosnetwork.github.io/ckb-script-error-codes/by-data-hash/7930ca05ccc71e26c0eb82353aeb448ee579eb6e0b2fca0adbe4c8844"
+    },
+    {
+      "name": "lower a provider's delivered count",
+      "ok": true,
+      "detail": "rejected, exit code 11 (want 11)",
+      "error": "Client request error TransactionFailedToVerify: Verification failed Script(TransactionScriptError { source: Inputs[0].Type, cause: ValidationFailure: see error code 11 on page https://nervosnetwork.github.io/ckb-script-error-codes/by-data-hash/7930ca05ccc71e26c0eb82353aeb448ee579eb6e0b2fca0adbe4c884"
+    },
+    {
+      "name": "destroy the chain",
+      "ok": true,
+      "detail": "rejected, exit code 13 (want 13)",
+      "error": "Client request error TransactionFailedToVerify: Verification failed Script(TransactionScriptError { source: Inputs[0].Type, cause: ValidationFailure: see error code 13 on page https://nervosnetwork.github.io/ckb-script-error-codes/by-data-hash/7930ca05ccc71e26c0eb82353aeb448ee579eb6e0b2fca0adbe4c884"
+    },
+    {
+      "name": "fork: a second genesis with the same type args",
+      "ok": true,
+      "detail": "rejected, exit code 15 (want 15)",
+      "error": "Client request error TransactionFailedToVerify: Verification failed Script(TransactionScriptError { source: Outputs[0].Type, cause: ValidationFailure: see error code 15 on page https://nervosnetwork.github.io/ckb-script-error-codes/by-data-hash/7930ca05ccc71e26c0eb82353aeb448ee579eb6e0b2fca0adbe4c88"
+    }
+  ],
+  "pass": true
+}

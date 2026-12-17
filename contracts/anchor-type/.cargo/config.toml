@@ -1,0 +1,4 @@
+# The on-chain binary: cargo build --release --target riscv64imac-unknown-none-elf --bin faa-anchor-type
+# Host unit tests of the rules: cargo test --lib
+[target.riscv64imac-unknown-none-elf]
+rustflags = ["-C", "target-feature=+zba,+zbb,+zbc,+zbs"]
