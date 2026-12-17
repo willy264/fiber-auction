@@ -83,7 +83,7 @@ Needs Node ≥ 22.13 (developed on Node 25, Windows 11). Everything lives in `.d
 
 ```bash
 npm install
-npm test                                  # 44 unit + integration tests, no network
+npm test                                  # 45 unit + integration tests, no network
 
 # Fiber nodes (testnet): download, configure, fund from the faucet, open channels
 node scripts/nodes.mjs install
@@ -103,8 +103,10 @@ node scripts/chaos.mjs                    # refund tests
 node scripts/verify-anchors.mjs           # check the log against the CKB anchors
 ```
 
+**On a small shared server** (the live demo runs on one: 2 vCPUs, no public ports): start the model servers with `FAA_LLAMA_THREADS=1 node scripts/demo.mjs start`, and reach the dashboard through an SSH tunnel: `ssh -N -L 8400:127.0.0.1:8400 <user>@<server>`, then open http://127.0.0.1:8400/.
+
 **Recovering:**
-- After the PC sleeps or reboots: `nodes.mjs start`, `nodes.mjs connect`, `demo.mjs start`.
+- After a sleep or reboot: `nodes.mjs start`, `nodes.mjs connect`, `demo.mjs start`.
 - "PathFind error: no path found" while every channel is ChannelReady means a peer is offline. Run `nodes.mjs connect`.
 - A request stuck after a market crash: the market reconciles every open request against the provider's invoice when it starts.
 

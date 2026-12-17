@@ -56,11 +56,40 @@ When AI inference is congested, AI agents bid for queue priority. A uniform-pric
 | `dashboard/` | Live market dashboard served by the market at http://127.0.0.1:8400/ (price chart, providers with demo fault buttons, live requests, proof panel with invoice/TLC/balance/preimage checks, rounds, anchors, auction vs fixed price). `/?demo=1` runs on `fixture.json` (made by `scripts/gen-fixture.mjs`) | done; `?demo=1` checked visually (headless Edge screenshot, 17 Dec); live view still to check during a replay |
 | `.data/` (git-ignored) | Fiber binaries and node data, keys, DBs, models, llama.cpp, logs | — |
 
+## 3a. WHERE IT RUNS NOW: the AWS server 51.21.54.215 (moved 17 Dec, owner-approved)
+
+The live stack (6 Fiber nodes, llama servers, adapters, market, monitor, anchor service) runs on the **Handoff server** (`ssh -i ~/.ssh/handoff_oracle ubuntu@51.21.54.215`), in its own folder `~/fiber-agent-auction`, with its own nodes, wallets and keys. The owner approved this on 17 Dec on these terms:
+- don't touch Handoff's files, nodes (ports 8247–8268), funds, Caddy (80/443) or port 8080/2019;
+- nothing is public: every port binds 127.0.0.1;
+- making a page public means changing Caddy or the AWS firewall, and that needs a **separate ask**.
+
+**Never start the PC copy.** The old node/market/monitor data on the PC is in `.data/moved-to-aws/`, which has a warning README. Two copies of a Fiber node with the same key would break its channels.
+
+```bash
+ssh -i ~/.ssh/handoff_oracle ubuntu@51.21.54.215
+cd ~/fiber-agent-auction
+node scripts/nodes.mjs status                  # then: start, connect (same commands as section 4)
+FAA_LLAMA_THREADS=1 node scripts/demo.mjs start  # ALWAYS 1 thread: 2 vCPUs are shared with Handoff
+setsid nohup node src/monitor/main.mjs run >> .data/monitor/run.log 2>&1 &   # monitor
+# dashboard from the PC:  ssh -i ~/.ssh/handoff_oracle -N -L 8400:127.0.0.1:8400 ubuntu@51.21.54.215
+#                         then open http://127.0.0.1:8400/
+```
+
+- **Updating the code there:** the server has no git remote. On the PC, run `git bundle create faa.bundle main`, then `scp` it to `/tmp/`. On the server, run `git pull --ff-only /tmp/faa.bundle main`, then restart what changed.
+- **Server facts:**
+  - Ubuntu 24.04, 2 vCPUs, 3.8 GB RAM, no swap, Node 22;
+  - fnn v0.10.1 (Linux) in `.data/fiber/dl`;
+  - llama b13171 in `.data/dl-llama/llama-b13171`, with `libgomp.so.1` copied in from the Ubuntu package (no system install);
+  - our stack uses about 1.7 GB, leaving about 2.1 GB available.
+- **After a server reboot nothing restarts by itself:** run the block above. Making it automatic (crontab `@reboot` or systemd user units) changes the shared server's config, so ask the owner first.
+
 ## 4. How to run things (Windows PC, Git Bash or PowerShell, from the project root)
+
+> Since 17 Dec the live stack runs on the server (section 3a). The commands below work the same there; on the PC, use them only for a fresh test stack, never with the moved data.
 
 ```bash
 npm install                            # once (dependency: @ckb-ccc/core)
-npm test                               # 44 unit + integration tests, no network needed
+npm test                               # 45 unit + integration tests, no network needed
 node scripts/nodes.mjs status          # are the 6 Fiber nodes up? L1 balances, channels
 node scripts/nodes.mjs start           # start all nodes (after a reboot or sleep)
 node scripts/nodes.mjs connect         # ALWAYS after a sleep: reconnect every node to the hub (else "no path found")
@@ -94,12 +123,22 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 - Each node was funded with 10,000 testnet CKB from the faucet API: `POST https://faucet-api.nervos.org/claim_events`, which needs no captcha; `nodes.mjs fund` uses it.
 - Node keys and the password are in `.data/fiber/`.
 
-## 5. Current live state (17 Dec)
+## 5. Current live state (17 Dec, on the server: section 3a)
 
-- **Fiber nodes:** all 6 installed and funded. They must be restarted after the PC sleeps (`nodes.mjs status`, then `start`).
+- **Checks run on the server after the move (17 Dec):**
+
+  | Check | Result |
+  |---|---|
+  | CLI ask | Settled; TTFT 384 ms, wall 2.1 s, verified |
+  | `chaos.mjs crash` | PASS; refund to the shannon |
+  | spike e1 on provB | lock 117 ms, release 107 ms |
+  | Typed anchor #3 | tx `0xbfb244ed…ef7e23`, records 1339–1340 |
+  | `verify-anchors.mjs` | all 3 PASS, "ENFORCED" |
+  | Dashboard via tunnel (`dash-check.mjs`) | "live", no JS errors |
+- **Fiber nodes:** all 6 installed and funded; same keys and channels as on the PC.
 - **Channels:** all 5 are ChannelReady (17 Dec): hub→provA and hub→provB (2,000 CKB, public), agent1/2/3→hub (1,500 CKB, private).
 - **Model:** `.data/models/qwen2.5-0.5b-instruct-q4_k_m.gguf` is complete (491,400,032 bytes; SHA-256 `74a4da8c…a7d9db` matches the official LFS checksum).
-- **Services:** `node scripts/demo.mjs start` launches llama-provA (port 8601, 1 slot), llama-provB (8602, 2 slots), both adapters and the market. They must be restarted after the PC sleeps.
+- **Services:** `node scripts/demo.mjs start` launches llama-provA (port 8601, 1 slot), llama-provB (8602, 2 slots), both adapters and the market. On the server, always start them with `FAA_LLAMA_THREADS=1`.
 - **llama.cpp:** the b13171 Windows CPU build is unzipped in `.data/dl-llama/` (`llama-server.exe`).
 - **Monitor:** running since 13 Dec (gaps while the PC slept). It needs 3+ days for a "measured" profile; until then the replay uses the flagged fallback (official peak windows).
 - **Anchor test chain** (from the anchor module's own test): testnet txs `0xec2ff5fc…3eea30` and `0xfde432e8…23abb11`. The market will use a separate chain.
@@ -127,7 +166,7 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 ## 7. Next steps, in order
 
 1. **M12 Docker kit (committed 36fba95, never built or run):** needs about 3-4 GB of free RAM (on 17 Dec only 1.7 GB was free, with Chrome and VS Code open). Start Docker Desktop, then `FAA_PORT=8410` (8400 is the live market) `docker compose -f docker/compose.yml up --build`. First run: model download + 6 faucet claims + ~15 min of channel opening. Fix whatever breaks, then commit.
-2. **Ask the owner** before spending on the VM: the "hosted page" half of M12 and a public hub need it.
+2. **Ask the owner** before making anything public on the server: the "hosted page" half of M12 and a public hub need a Caddy or AWS firewall change. Also ask before enabling auto-start after a server reboot.
 3. M13: demo video script and recording (owner), interview evidence (research/D).
 4. "Could" items: M10 reserved lanes, M11 encrypted-answer mode.
 
@@ -141,7 +180,7 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 - **Settle and cancel are allowed only on the provider's node.** 125 pending TLCs per channel direction. TLC updates on one channel are serialised.
 - **Don't poll fnn RPC tighter than about 200 ms** (HTTP 429, Fiber #1742).
 - **CCC 1.25:** `ClientPublicTestnet.open()` returns an owner; call `dispose()` or the process never exits (handled in `src/anchor/anchor.mjs`).
-- **The PC sleeps.** Nodes and the monitor stop and must be restarted. Short disconnects can force-close channels (#1791). This is why the PRD wants a VM, whose spend is pending approval.
+- **The PC sleeps** (the reason for the move to the server, section 3a). Short disconnects can force-close channels (#1791). The server does not sleep, but after a reboot everything must be restarted by hand.
 - **Monitor coverage is thin:** on 17 Dec, 3.6 days of data cover only 21 of 168 hour-of-week bins, because the PC slept. The profile says "measured", but each bin is a single observation. The replays so far used the fallback profile (the official peak windows).
 - **Headless screenshots of the live dashboard can show "reconnecting":** the SSE stream keeps the page loading. Use `node scripts/dash-check.mjs`, which reported "live" with no JS errors.
 - **The OpenRouter keyless API returns no latency fields,** so the congestion index is uptime-only for now.
@@ -156,6 +195,15 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 ---
 
 ## Log (newest first)
+
+- **17 Dec (moved to AWS):** with the owner's approval, the whole live stack moved from the PC to the Handoff server 51.21.54.215. The move:
+  1. Stopped everything on the PC.
+  2. Copied the node, market, monitor, anchor and deploy state to `~/fiber-agent-auction/.data` on the server (`chmod 600` on the keys).
+  3. On the PC, renamed the old copies to `.data/moved-to-aws/`.
+  4. Installed the Linux fnn and llama there.
+  5. Started the stack with `FAA_LLAMA_THREADS=1` (58e23af).
+
+  Same node keys, channels and typed anchor chain. All checks passed (section 5). Handoff's own files, nodes and Caddy were not touched.
 
 - **17 Dec (typed anchors live):** The market's anchor chain is now typed (Type ID `0xa057bbacc7a801d1…`, genesis tx `0x7054ce9b…5cea`). Anchors #1 (records 1–1337) and #2 pass `verify-anchors.mjs`, which reports "on-chain rules: ENFORCED". **Bug found and fixed:** provider stats were in memory only and reset when the market restarted. Under the type script, the next anchor would then have lowered the counts and CKB would have rejected it, so anchoring would have stopped for good. The engine now rebuilds the stats from the requests table at startup (test added; 45 pass). The old untyped chain (#1–#6, written during the replay) is retired.
 - **17 Dec (M8):** Biscuit RPC auth on provA/provB. The market's token works for invoices only; on the live nodes it is refused for node_info, list_channels, list_peers, send_payment and shutdown_channel. A real ask settled through it, chaos crash and hang passed (refunds through it), and spike e1 on provB passed through the owner token. `nodes.mjs` also gained `fund --if-low --wait` (for Docker).
