@@ -96,7 +96,7 @@ const frames = (v, seq) => seq.map(([state, inv, pay, tlc, local, held]) => {
     proof: {
       id: v.id, state, payment_hash: v.payment_hash, amount: v.amount,
       provider_invoice: inv,
-      agent_payment: pay ? { status: pay, fee: "0x0", preimage: pay === "Success" ? v._K : null, failed_error: pay === "Failed" ? "IncorrectOrUnknownPaymentDetails" : null } : null,
+      agent_payment: pay ? { status: pay, fee: "0x0", preimage: pay === "Success" ? v._K : null, failed_error: pay === "Failed" ? "InvoiceCancelled" : null } : null,
       agent_pending_tlcs: tlc ? [{ channel: CH, amount: "0x" + BigInt(v.amount).toString(16), status: tlc, held: !JSON.stringify(tlc).includes("Remove"), expiry: 1797523200000 }] : [],
       agent_balance: bal(local, held, tlc && !JSON.stringify(tlc).includes("Remove") ? 1 : 0),
     },
