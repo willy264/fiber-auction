@@ -126,7 +126,7 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 
 ## 7. Next steps, in order
 
-1. **M12 Docker kit (written, uncommitted, untested):** start Docker Desktop, `docker compose -f docker/compose.yml up --build`. First run: model download + 6 faucet claims + ~15 min of channel opening. Fix whatever breaks, then commit.
+1. **M12 Docker kit (committed 36fba95, never built or run):** needs about 3-4 GB of free RAM (on 17 Dec only 1.7 GB was free, with Chrome and VS Code open). Start Docker Desktop, then `FAA_PORT=8410` (8400 is the live market) `docker compose -f docker/compose.yml up --build`. First run: model download + 6 faucet claims + ~15 min of channel opening. Fix whatever breaks, then commit.
 2. **Ask the owner** before spending on the VM: the "hosted page" half of M12 and a public hub need it.
 3. M13: demo video script and recording (owner), interview evidence (research/D).
 4. "Could" items: M10 reserved lanes, M11 encrypted-answer mode.
