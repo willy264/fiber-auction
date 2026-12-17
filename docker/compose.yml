@@ -1,0 +1,14 @@
+# One-command demo on your own machine (CPU only, needs ~2 GB RAM and internet for CKB testnet).
+#   docker compose -f docker/compose.yml up --build
+services:
+  faa:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    ports:
+      - "127.0.0.1:${FAA_PORT:-8400}:8400"   # dashboard + market API, this machine only (FAA_PORT=8410 if 8400 is taken)
+    volumes:
+      - faa-data:/faa/.data
+    stop_grace_period: 30s
+volumes:
+  faa-data: {}
