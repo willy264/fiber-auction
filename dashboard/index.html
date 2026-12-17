@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fiber agent auction: live</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="demo-banner" class="demo-banner" hidden>DEMO DATA: sample fixture, not live. Remove <code>?demo=1</code> for the live market.</div>
+
+  <header class="top">
+    <h1>Fiber agent auction</h1>
+    <div class="stats">
+      <span class="stat"><span id="conn" class="conn off">connecting…</span></span>
+      <span class="stat"><small>round</small><b id="h-round">–</b></span>
+      <span class="stat"><small>queued</small><b id="h-queue">–</b></span>
+      <span class="stat"><small>free slots</small><b id="h-free">–</b></span>
+      <span class="stat"><small>log tip</small><b id="h-log">–</b></span>
+    </div>
+  </header>
+
+  <main class="grid">
+    <section class="panel wide" id="p-chart">
+      <h2>Clearing price per round</h2>
+      <p class="cap">The price sits at the reserve (0) when calm and jumps only when more requests bid than there are free slots.</p>
+      <div id="chart" class="chart"></div>
+      <div id="chart-tip" class="tip" hidden></div>
+    </section>
+
+    <section class="panel wide" id="p-providers">
+      <h2>Providers</h2>
+      <p class="cap">Real model servers with real, scarce slots; their delivered / cancelled record is public.</p>
+      <div id="providers" class="cards"></div>
+      <details class="admin" id="admin">
+        <summary>Demo controls (admin token)</summary>
+        <p class="cap">For the demo only: break a provider on purpose to show that the agent gets its money back.</p>
+        <form id="token-form">
+          <input id="token" type="password" placeholder="admin token" autocomplete="off">
+          <button type="submit">Save</button>
+          <button type="button" id="token-clear">Forget</button>
+        </form>
+      </details>
+    </section>
+
+    <section class="panel wide" id="p-requests">
+      <h2>Live requests</h2>
+      <p class="cap">Every request an agent sends, and where its payment stands. Click a row to see the proof from the Fiber nodes.</p>
+      <div class="table-wrap">
+        <table class="reqs">
+          <thead><tr><th>Request</th><th>Agent</th><th class="num">Bid (CKB)</th><th>State</th><th>Provider</th><th class="num">Priority (CKB)</th><th class="num">Total (CKB)</th><th>Mode</th></tr></thead>
+          <tbody id="reqs"><tr><td colspan="8" class="empty">No requests yet.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel wide proof" id="p-proof" hidden>
+      <div class="proof-head">
+        <h2>Proof: <span id="proof-id"></span></h2>
+        <button id="proof-close" type="button" aria-label="Close proof panel">Close</button>
+      </div>
+      <p class="cap">Read live from the Fiber nodes, not from the market: the provider is paid only when the answer is delivered; if it fails, the agent's locked money comes back in full.</p>
+      <div id="proof"></div>
+    </section>
+
+    <section class="panel" id="p-rounds">
+      <h2>Rounds and every bid</h2>
+      <p class="cap">Every bid of every round is published, so the operator can't hide a shill bid.</p>
+      <div id="rounds"></div>
+    </section>
+
+    <section class="panel" id="p-anchors">
+      <h2>CKB anchors</h2>
+      <p class="cap">The signed round log is hashed into a Merkle root and written on CKB, so it can't be rewritten later.</p>
+      <div id="anchors"></div>
+      <p class="cap">Check it yourself: <code>node scripts/verify-anchors.mjs</code></p>
+    </section>
+
+    <section class="panel wide" id="p-compare">
+      <h2>Auction vs fixed-price priority</h2>
+      <p class="cap" id="compare-cap">Settled requests seen in this session: what agents actually paid, against an assumed flat priority tier that charges 2× the base price for every request, calm or peak.</p>
+      <div id="compare"></div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" hidden></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

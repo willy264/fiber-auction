@@ -407,7 +407,7 @@ export function makeEngine({ db, log, providers, dispatch, config = {} }) {
       const s = stats.get(p.id);
       const sorted = [...s.ttfts].sort((a, b) => a - b);
       return {
-        id: p.id, model: p.model, slots: p.slots, busy: occupied(p), paused: !!p.paused,
+        id: p.id, model: p.model, slots: p.slots, busy: occupied(p), paused: !!p.paused, fault: p.fault ?? "none",
         price_per_request: p.pricePerRequest.toString(), price_per_1k_tokens: p.pricePer1kTokens.toString(),
         delivered: s.delivered, cancelled: s.cancelled, unpaid: s.unpaid,
         median_ttft_ms: sorted.length ? sorted[Math.floor(sorted.length / 2)] : null,
@@ -416,7 +416,7 @@ export function makeEngine({ db, log, providers, dispatch, config = {} }) {
   }
 
   function recentRounds(limit = 50) {
-    return db.prepare("SELECT json FROM rounds ORDER BY n DESC LIMIT ?").all(limit).map((r) => fromJson(r.json));
+    return db.prepare("SELECT json, at FROM rounds ORDER BY n DESC LIMIT ?").all(limit).map((r) => ({ at: r.at, ...fromJson(r.json) }));
   }
 
   function snapshot() {

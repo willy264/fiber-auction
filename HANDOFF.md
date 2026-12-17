@@ -51,7 +51,7 @@ When AI inference is congested, AI agents bid for queue priority. A uniform-pric
 | `scripts/spike.mjs` | M0 spike experiments e1–e5 (settle, cancel, concurrency, latency, 10 s loop) | written, **not yet run** (needs channels) |
 | `scripts/verify-anchors.mjs`, `scripts/anchor-demo.mjs` | Verify anchors against the log; standalone anchor demo | done |
 | `config/demo.json` | Topology, prices (shannons), agent profiles. Committed, no secrets | written |
-| `dashboard/` | **Empty. To build (M6).** | not started |
+| `dashboard/` | Live market dashboard served by the market at http://127.0.0.1:8400/ (price chart, providers with demo fault buttons, live requests, proof panel with invoice/TLC/balance/preimage checks, rounds, anchors, auction vs fixed price). `/?demo=1` runs on `fixture.json` (made by `scripts/gen-fixture.mjs`) | done; checked with a fake DOM and curl, **not yet looked at in a real browser** |
 | `.data/` (git-ignored) | Fiber binaries and node data, keys, DBs, models, llama.cpp, logs | — |
 
 ## 4. How to run things (Windows PC, Git Bash or PowerShell, from the project root)
@@ -111,7 +111,7 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 | M3 | Payment loop | ✅ in the engine, tested with the mock; **live test pending** |
 | M4 | Provider adapter | ✅ done (committed), real inference verified |
 | M5 | Agent SDK + autobidder + CLI | ✅ done (committed), integration-tested; live run pending |
-| M6 | Dashboard | 🔄 being built by a background agent in `dashboard/` (17 Dec) |
+| M6 | Dashboard | ✅ done (committed 17 Dec); needs a visual check in a browser |
 | M7 | CKB anchors | ✅ done (committed); the market's anchor service is running |
 | M7b | Append-only type script (Rust) | ❌ not started (should). Note: deploying a script binary costs about its size in CKB |
 | M8 | Biscuit-scoped market control | ❌ not started (should) |

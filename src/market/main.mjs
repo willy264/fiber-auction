@@ -67,7 +67,9 @@ const admin = {
   fault: async (providerId, mode) => {
     const p = providers.find((x) => x.id === providerId);
     if (!p) throw Object.assign(new Error("no such provider"), { status: 404 });
-    return p.adapter.fault(mode);
+    const r = await p.adapter.fault(mode);
+    p.fault = mode;
+    return r;
   },
 };
 

@@ -14,6 +14,7 @@ export async function makeAnchorService({ log, engine, db = null, everyMs = 600_
   const done = []; // anchors written by this process, newest last
   let busy = false;
   let lastError = null;
+  let fundingNote = null; // not an error: the faucet claim usually lands within a minute
 
   async function ensureFunds() {
     const { address, balance_ckb } = await anchor.info();
@@ -24,7 +25,7 @@ export async function makeAnchorService({ log, engine, db = null, everyMs = 600_
       headers: { "content-type": "application/json", accept: "application/json" },
       body: JSON.stringify({ claim_event: { address_hash: address, amount: "10000" } }),
     }).catch(() => {});
-    lastError = `anchor address ${address} was low on CKB; faucet claim sent`;
+    fundingNote = `balance was ${balance_ckb} CKB; faucet claim sent at ${new Date().toISOString()}`;
   }
 
   async function anchorNow() {
@@ -71,7 +72,8 @@ export async function makeAnchorService({ log, engine, db = null, everyMs = 600_
       history = done.slice().reverse();
     }
     const info = await anchor.info().catch(() => null);
-    return { anchors: history, address: info?.address ?? null, balance_ckb: info?.balance_ckb ?? null, every_ms: everyMs, last_error: lastError };
+    return { anchors: history, address: info?.address ?? null, balance_ckb: info?.balance_ckb ?? null, every_ms: everyMs, last_error: lastError,
+      funding_note: Number(info?.balance_ckb) >= 500 ? null : fundingNote };
   }
 
   await ensureFunds().catch((e) => (lastError = e.message));
