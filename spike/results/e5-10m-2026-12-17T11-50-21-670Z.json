@@ -1,0 +1,26 @@
+{
+  "pass": true,
+  "minutes": 10,
+  "rounds": 60,
+  "round_failures": 0,
+  "round_payment_ms": {
+    "n": 60,
+    "p50": 138,
+    "p90": 257,
+    "p99": 276,
+    "max": 276
+  },
+  "drift_p90_first_vs_last_10min": [
+    257,
+    257
+  ],
+  "holds": 20,
+  "hold_failures": 0,
+  "hold_lock_ms": {
+    "n": 20,
+    "p50": 134,
+    "p90": 138,
+    "p99": 233,
+    "max": 233
+  }
+}

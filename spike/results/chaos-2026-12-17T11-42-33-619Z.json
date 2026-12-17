@@ -1,0 +1,47 @@
+{
+  "at": "2026-12-17T11:42:33.622Z",
+  "agent_spendable_ckb": 1397.97749952,
+  "results": [
+    {
+      "scenario": "provider crashes after the money is locked",
+      "pass": true,
+      "state": "Cancelled",
+      "reason": "not delivered: provider crashed (fault switch)",
+      "agent_payment": "Failed",
+      "failed_error": "InvoiceCancelled",
+      "balance_before": "139797749952",
+      "balance_after": "139797749952",
+      "restored_to_the_shannon": true
+    },
+    {
+      "scenario": "provider returns an empty answer",
+      "pass": true,
+      "state": "Cancelled",
+      "reason": "not delivered: empty answer",
+      "agent_payment": "Failed",
+      "failed_error": "InvoiceCancelled",
+      "balance_before": "139797749952",
+      "balance_after": "139797749952",
+      "restored_to_the_shannon": true
+    },
+    {
+      "scenario": "provider hangs; market times out",
+      "pass": true,
+      "state": "Cancelled",
+      "reason": "not delivered: provider timed out",
+      "agent_payment": "Failed",
+      "failed_error": "InvoiceCancelled",
+      "balance_before": "139797749952",
+      "balance_after": "139797749952",
+      "restored_to_the_shannon": true
+    },
+    {
+      "scenario": "winner never pays",
+      "pass": true,
+      "state": "Unpaid",
+      "reason": "agent did not lock payment in time",
+      "provider_invoice": "Cancelled",
+      "slot_freed_after_ms": 20406
+    }
+  ]
+}

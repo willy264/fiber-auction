@@ -1,0 +1,12 @@
+{
+  "pass": true,
+  "cancel_response_status": "Cancelled",
+  "payer_final_status": "Failed",
+  "failed_error": "InvoiceCancelled",
+  "held_while_locked_ckb": 1.001,
+  "balance_before_shannons": "140000000000",
+  "balance_after_shannons": "140000000000",
+  "restored_to_the_shannon": true,
+  "refund_ms": 124,
+  "settle_after_cancel": "settle_invoice: Invoice is already cancelled"
+}

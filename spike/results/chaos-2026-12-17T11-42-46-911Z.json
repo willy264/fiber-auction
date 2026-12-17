@@ -1,0 +1,16 @@
+{
+  "at": "2026-12-17T11:42:46.912Z",
+  "agent_spendable_ckb": 1397.97749952,
+  "results": [
+    {
+      "scenario": "market restarts while the provider is serving",
+      "pass": true,
+      "locked_before_restart": true,
+      "agent_view": "error",
+      "reason": "fetch failed",
+      "balance_before": "139797749952",
+      "balance_after": "139797749952",
+      "restored_to_the_shannon": true
+    }
+  ]
+}

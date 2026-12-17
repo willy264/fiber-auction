@@ -1,0 +1,18 @@
+{
+  "pass": true,
+  "requested": 20,
+  "reached_received": 20,
+  "lock_failures": [],
+  "all_locked_after_ms": 876,
+  "lock_ms": {
+    "n": 20,
+    "p50": 724,
+    "p90": 751,
+    "p99": 753,
+    "max": 753
+  },
+  "hub_pending_tlcs_at_peak": 40,
+  "settled": 10,
+  "cancelled": 10,
+  "balances_reconcile": true
+}

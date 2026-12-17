@@ -152,7 +152,7 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 
 ## Log (newest first)
 
-- **17 Dec (later):** Fixed "no path found" (provA had lost its peers after sleep; added `nodes.mjs connect`). **M0 spike: Gate 1 passed** (e1–e4 + e3 with 100 holds; E5_LOG). First live end-to-end paid request through the market. Chaos 5/5 pass live. Committed the M6 dashboard (1286fbb) plus API fixes (round times, provider fault mode, anchor funding note).
+- **17 Dec (later):** Fixed "no path found" (provA had lost its peers after sleep; added `nodes.mjs connect`). **M0 spike: Gate 1 passed** (e1–e5, plus e3 with 100 holds; E5: 80 payments in 10 min, 0 failures). First live end-to-end paid request through the market. Chaos 5/5 pass live. Committed the M6 dashboard (1286fbb) plus API fixes (round times, provider fault mode, anchor funding note).
 - **17 Dec:** Committed the market server, main, agent SDK and CLI, anchor service, load replay and chaos script. Added 6 integration tests (real HTTP server + SDK + Fiber fake): 43 tests pass. The market is running on :8400. Channels hub→provA and hub→provB are ready; the agent channels are opening.
 - **17 Dec:** M4 done: the provider adapter answers real questions through llama.cpp (Qwen2.5-0.5B, CPU), measures TTFT, and refuses requests without the market's token. Added `scripts/demo.mjs`. The model download was completed and checksum-verified.
 - **17 Dec:** Created this HANDOFF.md at the owner's request. Found the PC had slept: nodes restarted, but the topology run had stopped with only hub→provA ready.
