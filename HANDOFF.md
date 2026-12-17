@@ -34,18 +34,19 @@ When AI inference is congested, AI agents bid for queue priority. A uniform-pric
 | `src/market/auction.mjs` | Pure round clearing (`clearRound`) + `basePrice` | done, tested |
 | `src/market/engine.mjs` | Queues, slots, rounds, the pay-on-delivery state machine, restart reconcile | done, tested with the mock |
 | `src/market/log.mjs` | ed25519-signed, hash-chained round log + `verifyLog` | done, tested |
-| `src/market/server.mjs` | HTTP API (agents, public audit, SSE, admin) + static dashboard | written, **not yet run live** |
-| `src/market/main.mjs` | Starts the market from `config/demo.json` | written, **not yet run live** |
+| `src/market/server.mjs` | HTTP API (agents, public audit, SSE, admin) + static dashboard | done; integration-tested (test/sdk-server.test.mjs); running |
+| `src/market/main.mjs` | Starts the market from `config/demo.json` | done; boots live (`demo.mjs start market`) |
 | `src/fiber/rpc.mjs` | JSON-RPC client for fnn (hold invoices, payments, balances) | written; used by the node scripts |
 | `src/fiber/mock.mjs` | In-memory hold-invoice fake, **tests only** | done |
 | `src/provider/adapter.mjs`, `main.mjs` | Sidecar in front of llama.cpp: `/v1/serve` (measures TTFT), `/admin/fault` (crash, hang, empty) for chaos | done, run live (real answers in 1.6–2.8 s for 40 tokens) |
 | `scripts/demo.mjs` | Start, stop and check the llama servers, adapters and market (`start` / `stop` / `status` / `logs <svc>`; pid files and logs in `.data/run/`) | working |
-| `src/agent/sdk.mjs` | Agent SDK: submit + bid, checks the invoice on its own node, pays within its caps, verifies the receipt, confirms refunds. Also the budget-pacing autobidder | written, **not yet run live** |
+| `src/agent/sdk.mjs` | Agent SDK: submit + bid, checks the invoice on its own node, pays within its caps, verifies the receipt, confirms refunds. Also the budget-pacing autobidder | done; integration-tested with the fake; **live test pending** (check `parse_invoice` shape) |
 | `src/agent/cli.mjs` | `node src/agent/cli.mjs agent1 ask "q" --bid 0.05`, `... balance` | written |
 | `scripts/replay.mjs` | Load replay: 3 agents, Poisson arrivals scaled by the measured congestion curve | written, **not yet run** |
 | `src/monitor/*` | Congestion monitor (OpenRouter endpoint uptime + Claude status page every 5 min → `.data/monitor/monitor.db`, `profile.json`) | done, tested, **running** |
 | `src/anchor/*` | CKB anchors: Merkle root of log ranges in a cell chain (format FAA1), provider stats, verifier | done, tested on testnet |
-| `src/anchor/service.mjs` | The market's anchoring loop (own key `.data/market/anchor-ckb.key`, own chain) | written, **not yet run** |
+| `src/anchor/service.mjs` | The market's anchoring loop (own key `.data/market/anchor-ckb.key`, own chain; self-funds from the faucet) | done; running inside the market |
+| `scripts/chaos.mjs` | Live chaos tests: crash, hang, empty, unpaid, market restart; each checks the agent's balance is restored to the shannon | written, not yet run |
 | `scripts/nodes.mjs` | Install, start, stop, fund and connect this project's 6 Fiber nodes | working |
 | `scripts/spike.mjs` | M0 spike experiments e1–e5 (settle, cancel, concurrency, latency, 10 s loop) | written, **not yet run** (needs channels) |
 | `scripts/verify-anchors.mjs`, `scripts/anchor-demo.mjs` | Verify anchors against the log; standalone anchor demo | done |
@@ -57,7 +58,7 @@ When AI inference is congested, AI agents bid for queue priority. A uniform-pric
 
 ```bash
 npm install                            # once (dependency: @ckb-ccc/core)
-npm test                               # 37 unit tests, no network needed
+npm test                               # 43 unit + integration tests, no network needed
 node scripts/nodes.mjs status          # are the 6 Fiber nodes up? L1 balances, channels
 node scripts/nodes.mjs start           # start all nodes (after a reboot or sleep)
 node scripts/nodes.mjs topology        # open any missing channels, one at a time (slow: on-chain)
@@ -109,12 +110,12 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 | M2 | Auction engine | ✅ done (committed) |
 | M3 | Payment loop | ✅ in the engine, tested with the mock; **live test pending** |
 | M4 | Provider adapter | ✅ done (committed), real inference verified |
-| M5 | Agent SDK + autobidder + CLI | written, uncommitted, not run |
-| M6 | Dashboard | ❌ not started |
-| M7 | CKB anchors | ✅ module done (committed); market service written, uncommitted |
+| M5 | Agent SDK + autobidder + CLI | ✅ done (committed), integration-tested; live run pending |
+| M6 | Dashboard | 🔄 being built by a background agent in `dashboard/` (17 Dec) |
+| M7 | CKB anchors | ✅ done (committed); the market's anchor service is running |
 | M7b | Append-only type script (Rust) | ❌ not started (should). Note: deploying a script binary costs about its size in CKB |
 | M8 | Biscuit-scoped market control | ❌ not started (should) |
-| M9 | Load replay + chaos tests | replay written, not run; chaos script ❌ |
+| M9 | Load replay + chaos tests | both written (committed), not yet run live |
 | M10 | Reserved lanes | ❌ (could; only after the core works) |
 | M11 | Encrypted-answer mode | ❌ (could) |
 | M12 | Judge kit | ❌ |
@@ -126,7 +127,7 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 2. **Run the M0 spike** (`node scripts/spike.mjs e1`, then e2, e3, e4, e5 10) and write `spike/RESULTS.md`. **Gate 1:**
    - hub lock latency p90 ≤ 5 s;
    - 20 concurrent holds don't stall.
-3. Commit the remaining uncommitted work as features: spike harness + node scripts; agent SDK + CLI; market server + main + anchor service.
+3. Commit the spike harness + node scripts with the spike results. agent SDK + CLI; market server + main + anchor service.
 4. **Live end-to-end:** market + 2 providers + `agent/cli.mjs ask`. Check that `parse_invoice`'s output shape matches the SDK (`invoice.amount`, `invoice.data.payment_hash`). Then run `replay.mjs` for an hour. This is **Gate 2**: every request ends Settled or Cancelled, and balances reconcile.
 5. M6 dashboard:
    - a price chart per round;
@@ -159,6 +160,7 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 
 ## Log (newest first)
 
+- **17 Dec:** Committed the market server, main, agent SDK and CLI, anchor service, load replay and chaos script. Added 6 integration tests (real HTTP server + SDK + Fiber fake): 43 tests pass. The market is running on :8400. Channels hub→provA and hub→provB are ready; the agent channels are opening.
 - **17 Dec:** M4 done: the provider adapter answers real questions through llama.cpp (Qwen2.5-0.5B, CPU), measures TTFT, and refuses requests without the market's token. Added `scripts/demo.mjs`. The model download was completed and checksum-verified.
 - **17 Dec:** Created this HANDOFF.md at the owner's request. Found the PC had slept: nodes restarted, but the topology run had stopped with only hub→provA ready.
 - **13 Dec:**
