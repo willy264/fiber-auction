@@ -77,7 +77,7 @@ Needs Node ≥ 22.13 (developed on Node 25, Windows 11). Everything lives in `.d
 
 ```bash
 npm install
-npm test                                  # 43 unit + integration tests, no network
+npm test                                  # 44 unit + integration tests, no network
 
 # Fiber nodes (testnet): download, configure, fund from the faucet, open channels
 node scripts/nodes.mjs install

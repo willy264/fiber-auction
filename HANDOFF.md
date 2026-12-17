@@ -58,7 +58,7 @@ When AI inference is congested, AI agents bid for queue priority. A uniform-pric
 
 ```bash
 npm install                            # once (dependency: @ckb-ccc/core)
-npm test                               # 43 unit + integration tests, no network needed
+npm test                               # 44 unit + integration tests, no network needed
 node scripts/nodes.mjs status          # are the 6 Fiber nodes up? L1 balances, channels
 node scripts/nodes.mjs start           # start all nodes (after a reboot or sleep)
 node scripts/nodes.mjs connect         # ALWAYS after a sleep: reconnect every node to the hub (else "no path found")
@@ -139,6 +139,8 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 - **Don't poll fnn RPC tighter than about 200 ms** (HTTP 429, Fiber #1742).
 - **CCC 1.25:** `ClientPublicTestnet.open()` returns an owner; call `dispose()` or the process never exits (handled in `src/anchor/anchor.mjs`).
 - **The PC sleeps.** Nodes and the monitor stop and must be restarted. Short disconnects can force-close channels (#1791). This is why the PRD wants a VM, whose spend is pending approval.
+- **Monitor coverage is thin:** on 17 Dec, 3.6 days of data cover only 21 of 168 hour-of-week bins, because the PC slept. The profile says "measured", but each bin is a single observation. The replays so far used the fallback profile (the official peak windows).
+- **Headless screenshots of the live dashboard can show "reconnecting":** the SSE stream keeps the page loading. Use `node scripts/dash-check.mjs`, which reported "live" with no JS errors.
 - **The OpenRouter keyless API returns no latency fields,** so the congestion index is uptime-only for now.
 - **Git warns about LF→CRLF.** Harmless.
 
@@ -152,6 +154,7 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 
 ## Log (newest first)
 
+- **17 Dec (privacy fix, 1a8b484):** The public SSE feed and `/v1/market` were broadcasting every agent's answer and open invoice, and anyone with a request id could withdraw it or raise its bid. Now submit returns a per-request `key`; the full view, raise and withdraw need header `x-request-key` (or the admin token). Added `GET /v1/requests?recent=N` (public view) for the dashboard backlog and `scripts/dash-check.mjs` (headless Edge via DevTools: connection pill, rows, JS errors). 44 tests pass. **The running market was started before this commit: restart it (`demo.mjs stop market`, `start market`) after the Gate 2 replay finishes.**
 - **17 Dec (later):** Fixed "no path found" (provA had lost its peers after sleep; added `nodes.mjs connect`). **M0 spike: Gate 1 passed** (e1–e5, plus e3 with 100 holds; E5: 80 payments in 10 min, 0 failures). First live end-to-end paid request through the market. Chaos 5/5 pass live. Committed the M6 dashboard (1286fbb) plus API fixes (round times, provider fault mode, anchor funding note).
 - **17 Dec:** Committed the market server, main, agent SDK and CLI, anchor service, load replay and chaos script. Added 6 integration tests (real HTTP server + SDK + Fiber fake): 43 tests pass. The market is running on :8400. Channels hub→provA and hub→provB are ready; the agent channels are opening.
 - **17 Dec:** M4 done: the provider adapter answers real questions through llama.cpp (Qwen2.5-0.5B, CPU), measures TTFT, and refuses requests without the market's token. Added `scripts/demo.mjs`. The model download was completed and checksum-verified.
