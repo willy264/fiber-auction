@@ -46,6 +46,16 @@ const engine = makeEngine({
 // Proof panel: what the Fiber nodes themselves say about a request (read-only). The demo agents' nodes are on this
 // PC, so the market can show their side too; a real agent would show its own.
 const agentNodes = Object.fromEntries(cfg.agents.map((a) => [a.id, fiberNode(rpcUrl(a.node))]));
+// The agent's balance when its request won, before any money moved, so the proof panel can show a true "before".
+// In memory only (the last 2,000 requests); after a market restart the panel falls back to its own estimate.
+const balanceAtWin = new Map();
+engine.events.on("request", (v) => {
+  const an = agentNodes[v.agent];
+  if (v.state !== "Won" || !an || balanceAtWin.has(v.id)) return;
+  balanceAtWin.set(v.id, null);
+  balances(an).then((b) => balanceAtWin.set(v.id, b)).catch(() => balanceAtWin.delete(v.id));
+  if (balanceAtWin.size > 2000) balanceAtWin.delete(balanceAtWin.keys().next().value);
+});
 async function proof(v) {
   const out = { id: v.id, state: v.state, payment_hash: v.payment_hash, amount: v.amount };
   if (!v.payment_hash) return out;
@@ -59,6 +69,7 @@ async function proof(v) {
     const hashTlcs = chans.flatMap((c) => (c.pending_tlcs ?? []).filter((t) => t.payment_hash === v.payment_hash).map((t) => ({ channel: c.channel_id, amount: t.amount, status: t.status, held: tlcHeld(t), expiry: t.expiry })));
     out.agent_pending_tlcs = hashTlcs;
     out.agent_balance = await balances(an).catch(() => null);
+    out.agent_balance_at_win = balanceAtWin.get(v.id) ?? null;
   }
   return out;
 }

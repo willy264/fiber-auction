@@ -353,7 +353,9 @@ async function pollProof() {
   if (err) return $("#proof").replaceChildren(h("p", { class: "err" }, `Could not read this request: ${err}`));
   if (view) upsertReq(view, false);
   const b = proof?.agent_balance;
-  if (b && !P.first) P.first = { local: big(b.local), held: big(b.held), finalAtStart: FINAL.has(view.state) };
+  const w = proof?.agent_balance_at_win; // recorded by the market when the request won: a true "before"
+  if (w && !P.first?.atWin) P.first = { local: big(w.local), held: big(w.held), finalAtStart: false, atWin: true };
+  else if (b && !P.first) P.first = { local: big(b.local), held: big(b.held), finalAtStart: FINAL.has(view.state) };
   if (proof?.agent_pending_tlcs?.length) P.sawTlc = true;
   renderProof(view, proof);
 }
@@ -418,7 +420,7 @@ function balanceBlock(v, pr) {
   const before = P.first ? P.first.local + (P.first.held ?? 0n) : null;
   const delta = before != null ? local - before : null;
   const boxes = h("div", { class: "balance" },
-    h("div", { class: "box" }, h("small", {}, P.first?.finalAtStart ? "when opened (already finished)" : "before (spendable + held)"), h("b", {}, before == null ? "–" : ckb(before)), h("div", { class: "note" }, "CKB")),
+    h("div", { class: "box" }, h("small", {}, P.first?.atWin ? "when the request won" : P.first?.finalAtStart ? "when opened (already finished)" : "before (spendable + held)"), h("b", {}, before == null ? "–" : ckb(before)), h("div", { class: "note" }, "CKB")),
     h("div", { class: "arrowbig" }, "→"),
     h("div", { class: "box" }, h("small", {}, "now: spendable"), h("b", {}, ckb(local)), h("div", { class: "note" }, held > 0n ? `+ ${ckb(held)} CKB held in flight` : "nothing held")));
   let verdict;
