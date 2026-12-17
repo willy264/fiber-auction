@@ -49,7 +49,9 @@ When AI inference is congested, AI agents bid for queue priority. A uniform-pric
 | `scripts/chaos.mjs` | Live chaos tests: crash, hang, empty, unpaid, market restart; each checks the agent's balance is restored to the shannon | **5/5 pass live** (17 Dec) |
 | `scripts/nodes.mjs` | Install, start, stop, fund, open channels (`topology`) and **reconnect peers (`connect`)** for this project's 6 Fiber nodes | working |
 | `scripts/spike.mjs` | M0 spike experiments e1–e5 (settle, cancel, concurrency, latency, 10 s loop) | done; **all pass, Gate 1 passed** — see `spike/RESULTS.md` |
-| `scripts/verify-anchors.mjs`, `scripts/anchor-demo.mjs` | Verify anchors against the log; standalone anchor demo | done |
+| `scripts/verify-anchors.mjs`, `scripts/anchor-demo.mjs` | Verify anchors against the log (and report whether the type script enforces the chain); standalone anchor demo | done |
+| `contracts/anchor-type/` | Rust CKB type script: anchors form one append-only chain (Type ID; seq+1, contiguous records, linked roots, same log key, provider stats never decrease, no deletion). `cargo test --lib`; build: `cargo build --release --target riscv64imac-unknown-none-elf --bin faa-anchor-type`; committed binary in `build/` (8,072 bytes) | done, deployed |
+| `config/anchor-type.json`, `scripts/deploy-anchor-type.mjs`, `scripts/anchor-type-check.mjs` | Deployment record (code hash, cell dep tx `0x3b33a284…d2f8`); deploy script (own key `.data/deploy/ckb.key`); live attack test on a throwaway chain | done |
 | `config/demo.json` | Topology, prices (shannons), agent profiles. Committed, no secrets | written |
 | `dashboard/` | Live market dashboard served by the market at http://127.0.0.1:8400/ (price chart, providers with demo fault buttons, live requests, proof panel with invoice/TLC/balance/preimage checks, rounds, anchors, auction vs fixed price). `/?demo=1` runs on `fixture.json` (made by `scripts/gen-fixture.mjs`) | done; `?demo=1` checked visually (headless Edge screenshot, 17 Dec); live view still to check during a replay |
 | `.data/` (git-ignored) | Fiber binaries and node data, keys, DBs, models, llama.cpp, logs | — |
@@ -114,7 +116,7 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 | M5 | Agent SDK + autobidder + CLI | ✅ done, works live |
 | M6 | Dashboard | ✅ done (committed 17 Dec); needs a visual check in a browser |
 | M7 | CKB anchors | ✅ done (committed); the market's anchor service is running |
-| M7b | Append-only type script (Rust) | ❌ not started (should). Note: deploying a script binary costs about its size in CKB |
+| M7b | Append-only type script (Rust) | ✅ done 17 Dec (50a077e): deployed on testnet, 4 attacks rejected by CKB. The market's anchor service starts a new **typed** chain (from record 1) at its next restart |
 | M8 | Biscuit-scoped market control | ❌ not started (should) |
 | M9 | Load replay + chaos tests | chaos ✅ 5/5 live; **replay (Gate 2) not yet run** |
 | M10 | Reserved lanes | ❌ (could; only after the core works) |
@@ -154,6 +156,7 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 
 ## Log (newest first)
 
+- **17 Dec (M7b, 50a077e):** Anchor type script written in Rust, 8 KB, deployed to testnet. Live test: genesis + append accepted; skip-a-seq, lowered stats, destroy and fork all rejected by CKB with the script's own codes (7, 11, 13, 15) although the market's key signed them. **Work in progress, uncommitted:** (a) M8 Biscuit: `src/fiber/clients.mjs` (`nodeClient`), every script switched to it, `nodes.mjs biscuit`; the scoping was verified on a throwaway fnn (scoped token: invoices only; expired token refused), but it is **not yet applied to provA/provB** (needs `nodes.mjs biscuit`, then restart those two nodes, after the replay); (b) M12 Docker kit: `docker/Dockerfile`, `docker/run.sh`, `docker/compose.yml`, `.dockerignore`, `nodes.mjs fund --if-low --wait`, `FAA_HOST`/`FAA_LLAMA` env; **not yet built or run** (Docker Desktop was not running).
 - **17 Dec (privacy fix, 1a8b484):** The public SSE feed and `/v1/market` were broadcasting every agent's answer and open invoice, and anyone with a request id could withdraw it or raise its bid. Now submit returns a per-request `key`; the full view, raise and withdraw need header `x-request-key` (or the admin token). Added `GET /v1/requests?recent=N` (public view) for the dashboard backlog and `scripts/dash-check.mjs` (headless Edge via DevTools: connection pill, rows, JS errors). 44 tests pass. **The running market was started before this commit: restart it (`demo.mjs stop market`, `start market`) after the Gate 2 replay finishes.**
 - **17 Dec (later):** Fixed "no path found" (provA had lost its peers after sleep; added `nodes.mjs connect`). **M0 spike: Gate 1 passed** (e1–e5, plus e3 with 100 holds; E5: 80 payments in 10 min, 0 failures). First live end-to-end paid request through the market. Chaos 5/5 pass live. Committed the M6 dashboard (1286fbb) plus API fixes (round times, provider fault mode, anchor funding note).
 - **17 Dec:** Committed the market server, main, agent SDK and CLI, anchor service, load replay and chaos script. Added 6 integration tests (real HTTP server + SDK + Fiber fake): 43 tests pass. The market is running on :8400. Channels hub→provA and hub→provB are ready; the agent channels are opening.
