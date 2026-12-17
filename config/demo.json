@@ -1,0 +1,82 @@
+{
+  "_comment": "Demo topology on one PC. Amounts are shannons (1 CKB = 100000000). Ports avoid Handoff's 8227-8238. ratePerMin = [calm, peak] requests per minute; the load replay interpolates by the measured congestion index.",
+  "market": {
+    "port": 8400,
+    "node": "hub",
+    "roundMs": 10000,
+    "reserve": "0",
+    "payWindowMs": 20000,
+    "serveTimeoutMs": 90000,
+    "anchorEveryMs": 600000
+  },
+  "providers": [
+    {
+      "id": "provA",
+      "node": "provA",
+      "model": "qwen2.5-0.5b",
+      "slots": 1,
+      "pricePerRequest": "2000000",
+      "pricePer1kTokens": "1000000",
+      "adapterPort": 8501,
+      "upstream": "http://127.0.0.1:8601",
+      "llamaPort": 8601,
+      "llamaThreads": 3,
+      "note": "CPU, llama.cpp, 1 slot: real, naturally scarce capacity"
+    },
+    {
+      "id": "provB",
+      "node": "provB",
+      "model": "qwen2.5-0.5b",
+      "slots": 2,
+      "pricePerRequest": "3000000",
+      "pricePer1kTokens": "1000000",
+      "adapterPort": 8502,
+      "upstream": "http://127.0.0.1:8602",
+      "llamaPort": 8602,
+      "llamaThreads": 3,
+      "note": "CPU, llama.cpp, 2 slots; dearer base price"
+    }
+  ],
+  "agents": [
+    {
+      "id": "agent1",
+      "node": "agent1",
+      "label": "urgent: a user is waiting",
+      "value": "5000000",
+      "budgetPerHour": "20000000000",
+      "maxPerRequest": "20000000",
+      "ratePerMin": [
+        3,
+        9
+      ],
+      "concurrency": 4
+    },
+    {
+      "id": "agent2",
+      "node": "agent2",
+      "label": "autobidder on a budget",
+      "value": "3000000",
+      "budgetPerHour": "6000000000",
+      "maxPerRequest": "15000000",
+      "ratePerMin": [
+        3,
+        9
+      ],
+      "concurrency": 4,
+      "autobid": true
+    },
+    {
+      "id": "agent3",
+      "node": "agent3",
+      "label": "background crawler",
+      "value": "0",
+      "budgetPerHour": "3000000000",
+      "maxPerRequest": "10000000",
+      "ratePerMin": [
+        5,
+        14
+      ],
+      "concurrency": 6
+    }
+  ]
+}

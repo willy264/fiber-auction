@@ -38,7 +38,8 @@ When AI inference is congested, AI agents bid for queue priority. A uniform-pric
 | `src/market/main.mjs` | Starts the market from `config/demo.json` | written, **not yet run live** |
 | `src/fiber/rpc.mjs` | JSON-RPC client for fnn (hold invoices, payments, balances) | written; used by the node scripts |
 | `src/fiber/mock.mjs` | In-memory hold-invoice fake, **tests only** | done |
-| `src/provider/adapter.mjs`, `main.mjs` | Sidecar in front of llama.cpp: `/v1/serve` (measures TTFT), `/admin/fault` (crash, hang, empty) for chaos | written, **not yet run live** |
+| `src/provider/adapter.mjs`, `main.mjs` | Sidecar in front of llama.cpp: `/v1/serve` (measures TTFT), `/admin/fault` (crash, hang, empty) for chaos | done, run live (real answers in 1.6–2.8 s for 40 tokens) |
+| `scripts/demo.mjs` | Start, stop and check the llama servers, adapters and market (`start` / `stop` / `status` / `logs <svc>`; pid files and logs in `.data/run/`) | working |
 | `src/agent/sdk.mjs` | Agent SDK: submit + bid, checks the invoice on its own node, pays within its caps, verifies the receipt, confirms refunds. Also the budget-pacing autobidder | written, **not yet run live** |
 | `src/agent/cli.mjs` | `node src/agent/cli.mjs agent1 ask "q" --bid 0.05`, `... balance` | written |
 | `scripts/replay.mjs` | Load replay: 3 agents, Poisson arrivals scaled by the measured congestion curve | written, **not yet run** |
@@ -93,7 +94,8 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
   - agent1→hub, agent2→hub, agent3→hub (1,500 CKB each).
 
   The last `topology` run stopped because agent1's node was unreachable (the PC probably slept). Re-run `node scripts/nodes.mjs topology`; it skips ready channels and reopens aborted ones.
-- **Model:** `.data/models/qwen2.5-0.5b-instruct-q4_k_m.gguf` is **incomplete**: 420,089,951 of 491,400,032 bytes. Resume with `curl -L -C - -o <file> https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf`, then check the size.
+- **Model:** `.data/models/qwen2.5-0.5b-instruct-q4_k_m.gguf` is complete (491,400,032 bytes; SHA-256 `74a4da8c…a7d9db` matches the official LFS checksum).
+- **Services:** `node scripts/demo.mjs start` launches llama-provA (port 8601, 1 slot), llama-provB (8602, 2 slots), both adapters and the market. They must be restarted after the PC sleeps.
 - **llama.cpp:** the b13171 Windows CPU build is unzipped in `.data/dl-llama/` (`llama-server.exe`).
 - **Monitor:** running since 13 Dec (gaps while the PC slept). It needs 3+ days for a "measured" profile; until then the replay uses the flagged fallback (official peak windows).
 - **Anchor test chain** (from the anchor module's own test): testnet txs `0xec2ff5fc…3eea30` and `0xfde432e8…23abb11`. The market will use a separate chain.
@@ -106,7 +108,7 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 | M1 | Congestion monitor | ✅ done (committed), running |
 | M2 | Auction engine | ✅ done (committed) |
 | M3 | Payment loop | ✅ in the engine, tested with the mock; **live test pending** |
-| M4 | Provider adapter | written, uncommitted, not run |
+| M4 | Provider adapter | ✅ done (committed), real inference verified |
 | M5 | Agent SDK + autobidder + CLI | written, uncommitted, not run |
 | M6 | Dashboard | ❌ not started |
 | M7 | CKB anchors | ✅ module done (committed); market service written, uncommitted |
@@ -120,21 +122,20 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 
 ## 7. Next steps, in order
 
-1. Finish the channels (`nodes.mjs topology`) and complete the model download.
-2. Write `scripts/demo.mjs` to start and stop the llama servers (`llama-server.exe -m <model> --port 8601 -np <slots> -t 3 -c 4096`), the adapters and the market, with pid files like `nodes.mjs`.
-3. **Run the M0 spike** (`node scripts/spike.mjs e1`, then e2, e3, e4, e5 10) and write `spike/RESULTS.md`. **Gate 1:**
+1. Finish the channels (`nodes.mjs topology`).
+2. **Run the M0 spike** (`node scripts/spike.mjs e1`, then e2, e3, e4, e5 10) and write `spike/RESULTS.md`. **Gate 1:**
    - hub lock latency p90 ≤ 5 s;
    - 20 concurrent holds don't stall.
-4. Commit the uncommitted work as features: spike harness + node scripts; provider adapter; agent SDK + CLI; market server + main + anchor service.
-5. **Live end-to-end:** market + 2 providers + `agent/cli.mjs ask`. Check that `parse_invoice`'s output shape matches the SDK (`invoice.amount`, `invoice.data.payment_hash`). Then run `replay.mjs` for an hour. This is **Gate 2**: every request ends Settled or Cancelled, and balances reconcile.
-6. M6 dashboard:
+3. Commit the remaining uncommitted work as features: spike harness + node scripts; agent SDK + CLI; market server + main + anchor service.
+4. **Live end-to-end:** market + 2 providers + `agent/cli.mjs ask`. Check that `parse_invoice`'s output shape matches the SDK (`invoice.amount`, `invoice.data.payment_hash`). Then run `replay.mjs` for an hour. This is **Gate 2**: every request ends Settled or Cancelled, and balances reconcile.
+5. M6 dashboard:
    - a price chart per round;
    - the queue and published bids;
    - a proof panel from `/v1/proof/:id`;
    - anchors with explorer links;
    - a "kill provider" button using `/v1/admin/fault`.
-7. M9 chaos script, M12 judge kit, M13 README (real-vs-simulated table, honest limits from PRD §4.6, runbook).
-8. The "should" items (M7b, M8), then the "could" items if there's time.
+6. M9 chaos script, M12 judge kit, M13 README (real-vs-simulated table, honest limits from PRD §4.6, runbook).
+7. The "should" items (M7b, M8), then the "could" items if there's time.
 
 ## 8. Known issues and lessons (read before debugging)
 
@@ -158,6 +159,7 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 
 ## Log (newest first)
 
+- **17 Dec:** M4 done: the provider adapter answers real questions through llama.cpp (Qwen2.5-0.5B, CPU), measures TTFT, and refuses requests without the market's token. Added `scripts/demo.mjs`. The model download was completed and checksum-verified.
 - **17 Dec:** Created this HANDOFF.md at the owner's request. Found the PC had slept: nodes restarted, but the topology run had stopped with only hub→provA ready.
 - **13 Dec:**
   - Found and fixed the channel-funding failure by switching the nodes' CKB RPC to testnet.ckb.dev.
