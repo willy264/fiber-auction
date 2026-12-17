@@ -7,13 +7,17 @@
 //
 // Each agent's rate is lerp(calm, peak, congestion index) requests/minute (config/demo.json ratePerMin). The
 // profile is labelled "measured" or "fallback" (official published peak windows) and the replay prints which one.
-import { appendFileSync, mkdirSync } from "node:fs";
+//
+// Gate 2 check at the end: no request left open in the market, no TLC left held on any agent, and every Fiber
+// balance moved by exactly what the agents were told: agent spent = settled amounts + routing fees, provider gained
+// = settled amounts routed to it. Run nothing else against these nodes meanwhile. Summary: spike/results/replay-*.json
+import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { loadDemoConfig, DATA } from "../src/common/config.mjs";
-import { rpcUrl } from "../src/common/topology.mjs";
-import { fiberNode, ckb } from "../src/fiber/rpc.mjs";
+import { loadDemoConfig, DATA, ROOT } from "../src/common/config.mjs";
+import { ckb, balances, big } from "../src/fiber/rpc.mjs";
 import { makeAgent, makeAutobidder } from "../src/agent/sdk.mjs";
 import { loadProfile, congestionAt } from "../src/monitor/profile.mjs";
+import { nodeClient } from "../src/fiber/clients.mjs";
 
 const args = process.argv.slice(2);
 const opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d);
@@ -54,12 +58,16 @@ console.log(`profile: ${profile.meta?.source ?? "?"} | start ${simNow().toISOStr
 
 const endAt = t0Real + minutes * 60_000;
 const totals = {};
+const providerGain = Object.fromEntries(cfg.providers.map((p) => [p.id, 0n]));
+const nodeOf = Object.fromEntries([...cfg.agents, ...cfg.providers].map((x) => [x.id, nodeClient(x.node)]));
+const before = {};
+for (const [id, n] of Object.entries(nodeOf)) before[id] = await balances(n);
 
 async function runAgent(a) {
-  const node = fiberNode(rpcUrl(a.node));
+  const node = nodeClient(a.node);
   const agent = makeAgent({ id: a.id, marketUrl: market, node, caps: { maxPerRequest: a.maxPerRequest, maxPerHour: a.budgetPerHour } });
   const bidder = a.autobid ? makeAutobidder({ value: a.value, budgetPerHour: a.budgetPerHour }) : null;
-  const t = (totals[a.id] = { sent: 0, settled: 0, cancelled: 0, other: 0, spent: 0n, waitMs: [] });
+  const t = (totals[a.id] = { sent: 0, settled: 0, cancelled: 0, other: 0, spent: 0n, fees: 0n, waitMs: [], states: {} });
   let inflight = 0;
   while (Date.now() < endAt) {
     const c = congestionAt(simNow(), profile);
@@ -74,9 +82,12 @@ async function runAgent(a) {
     agent
       .chat({ model: cfg.providers[0].model, messages: [{ role: "user", content: prompt }], max_tokens: 40, bid, deadline_ms: 120_000 })
       .then((r) => {
+        t.states[r.state] = (t.states[r.state] ?? 0) + 1;
         if (r.state === "Settled") {
           t.settled++;
           t.spent += BigInt(r.amount);
+          t.fees += r.fee ? big(r.fee) : 0n;
+          providerGain[r.provider] += BigInt(r.amount);
           t.waitMs.push(r.wall_ms);
           bidder?.record(r.amount);
         } else if (r.state === "Cancelled") t.cancelled++;
@@ -104,3 +115,34 @@ const med = (xs) => (xs.length ? [...xs].sort((x, y) => x - y)[Math.floor(xs.len
 for (const [id, t] of Object.entries(totals)) {
   console.log(`${id}: sent ${t.sent}, settled ${t.settled}, cancelled ${t.cancelled}, other ${t.other}, spent ${ckb(t.spent)} CKB, median wait ${med(t.waitMs)} ms`);
 }
+
+// ---- Gate 2 reconciliation ----
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let open = [], after = {};
+for (let i = 0; i < 40; i++) { // up to ~2 min for the last holds to resolve
+  open = (await (await fetch(`${market}/v1/market`)).json()).open ?? [];
+  for (const [id, n] of Object.entries(nodeOf)) after[id] = await balances(n);
+  if (!open.length && cfg.agents.every((a) => after[a.id].pending === 0)) break;
+  await sleep(3000);
+}
+const checks = [];
+for (const a of cfg.agents) {
+  const t = totals[a.id];
+  const moved = before[a.id].local - after[a.id].local;
+  checks.push({ who: a.id, expected: (t.spent + t.fees).toString(), moved: moved.toString(), ok: moved === t.spent + t.fees, pending_tlcs: after[a.id].pending });
+}
+for (const p of cfg.providers) {
+  const moved = after[p.id].local - before[p.id].local;
+  checks.push({ who: p.id, expected: providerGain[p.id].toString(), moved: moved.toString(), ok: moved === providerGain[p.id] });
+}
+const pass = !open.length && checks.every((c) => c.ok && !c.pending_tlcs);
+const summary = {
+  pass, minutes, speed, profile: profile.meta?.source ?? null, open_requests_left: open.length,
+  totals: Object.fromEntries(Object.entries(totals).map(([id, t]) => [id, { ...t, spent: t.spent.toString(), fees: t.fees.toString(), waitMs: undefined, median_wall_ms: med(t.waitMs) }])),
+  balance_checks: checks, log: outFile,
+};
+const resFile = join(ROOT, "spike", "results", `replay-${new Date().toISOString().replace(/[:.]/g, "-")}.json`);
+mkdirSync(join(ROOT, "spike", "results"), { recursive: true });
+writeFileSync(resFile, JSON.stringify(summary, null, 2));
+for (const c of checks) console.log(`${c.ok ? "ok  " : "FAIL"} ${c.who.padEnd(7)} expected ${ckb(BigInt(c.expected))} CKB, moved ${ckb(BigInt(c.moved))} CKB${c.pending_tlcs ? `, ${c.pending_tlcs} TLCs still held` : ""}`);
+console.log(`open requests left: ${open.length}\nGATE 2: ${pass ? "PASS" : "FAIL"} -> ${resFile}`);

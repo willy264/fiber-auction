@@ -1,0 +1,83 @@
+{
+  "pass": true,
+  "minutes": 60,
+  "speed": 60,
+  "profile": "fallback",
+  "open_requests_left": 0,
+  "totals": {
+    "agent1": {
+      "sent": 354,
+      "settled": 354,
+      "cancelled": 0,
+      "other": 0,
+      "spent": "1406160000",
+      "fees": "1406160",
+      "states": {
+        "Settled": 354
+      },
+      "median_wall_ms": 5850
+    },
+    "agent2": {
+      "sent": 321,
+      "settled": 321,
+      "cancelled": 0,
+      "other": 0,
+      "spent": "1161840000",
+      "fees": "1161840",
+      "states": {
+        "Settled": 321
+      },
+      "median_wall_ms": 8055
+    },
+    "agent3": {
+      "sent": 339,
+      "settled": 306,
+      "cancelled": 3,
+      "other": 30,
+      "spent": "811240000",
+      "fees": "811240",
+      "states": {
+        "Settled": 306,
+        "Expired": 30,
+        "Cancelled": 3
+      },
+      "median_wall_ms": 4067
+    }
+  },
+  "balance_checks": [
+    {
+      "who": "agent1",
+      "expected": "1407566160",
+      "moved": "1407566160",
+      "ok": true,
+      "pending_tlcs": 0
+    },
+    {
+      "who": "agent2",
+      "expected": "1163001840",
+      "moved": "1163001840",
+      "ok": true,
+      "pending_tlcs": 0
+    },
+    {
+      "who": "agent3",
+      "expected": "812051240",
+      "moved": "812051240",
+      "ok": true,
+      "pending_tlcs": 0
+    },
+    {
+      "who": "provA",
+      "expected": "1197960000",
+      "moved": "1197960000",
+      "ok": true
+    },
+    {
+      "who": "provB",
+      "expected": "2181280000",
+      "moved": "2181280000",
+      "ok": true
+    }
+  ],
+  "log": "C:\\Users\\HP\\Documents\\people\\hackathons\\fiber-agent-auction\\.data\\replay\\replay-2026-12-17T11-54-41-458Z.jsonl"
+}

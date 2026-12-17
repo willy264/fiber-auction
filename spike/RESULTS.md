@@ -61,3 +61,32 @@ p90 125 ms; 0 failures.
    lost all its peers and never reconnected. The pathfinder skips channels whose peer is offline, so the error is
    misleading. Fix: `node scripts/nodes.mjs connect`. Diagnose with `send_payment {keysend, dry_run}` from the
    hub to each provider, and with `list_peers` on the hub.
+
+## Gate 2: load replay, PASSED (17 Dec 2026)
+
+`node scripts/replay.mjs --minutes 60 --start "Tue 04:00"`: one real hour at ×60, sweeping 60 profile hours
+(Tue 04:00 → Thu 16:00 UTC) through calm and peak windows. The congestion profile was the **fallback** (the
+providers' published peak windows), because the monitor's own data covers only 21 of 168 hours (the PC slept). Three
+agents on their own Fiber nodes, two providers (llama.cpp on CPU, 1 + 2 slots), market rounds every 10 s.
+Result: `spike/results/replay-2026-12-17T12-55-01-945Z.json`.
+
+| Agent (bidding) | Sent | Settled | Expired in queue | Cancelled (refunded) | Paid incl. fees | Median request time |
+|---|---|---|---|---|---|---|
+| agent1 (urgent, bids 0.05 CKB) | 354 | 354 | 0 | 0 | 14.0757 CKB | 5.9 s |
+| agent2 (autobidder, budget-paced) | 321 | 321 | 0 | 0 | 11.6300 CKB | 8.1 s |
+| agent3 (background, bids 0) | 339 | 306 | 30 | 3 | 8.1205 CKB | 4.1 s* |
+
+\* agent3's median covers only the requests that got through. At peak its zero bids waited and 30 expired, which is the
+priority working as intended. The 3 cancellations were provider timeouts on the overloaded CPU, refunded in full.
+
+**Gate 2 checks, all passed:**
+- **No request left open** in the market at the end (0).
+- **No TLC left held** on any agent's node.
+- **Every Fiber balance moved by exactly what the market recorded, to the shannon:**
+  - each agent's channel went down by its settled amounts + routing fees;
+  - each provider's channel went up by the amounts settled to it (provA 11.9796 CKB, provB 21.8128 CKB).
+
+**The price follows congestion:** at peak the average priority price paid was 0.0123 CKB per request against 0.0006 CKB
+when calm, and 536 of 672 peak requests cleared in an auction round, against 76 of 309 calm ones.
+
+A 3-minute smoke run before it (`replay-2026-12-17T11-54-26-639Z.json`) also passed.

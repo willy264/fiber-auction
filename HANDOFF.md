@@ -118,7 +118,7 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 | M7 | CKB anchors | ✅ done (committed); the market's anchor service is running |
 | M7b | Append-only type script (Rust) | ✅ done 17 Dec (50a077e): deployed on testnet, 4 attacks rejected by CKB. The market's anchor service starts a new **typed** chain (from record 1) at its next restart |
 | M8 | Biscuit-scoped market control | ❌ not started (should) |
-| M9 | Load replay + chaos tests | chaos ✅ 5/5 live; **replay (Gate 2) not yet run** |
+| M9 | Load replay + chaos tests | ✅ chaos 5/5 live; **Gate 2 passed** (1-hour replay, 1,014 requests, balances reconcile to the shannon) |
 | M10 | Reserved lanes | ❌ (could; only after the core works) |
 | M11 | Encrypted-answer mode | ❌ (could) |
 | M12 | Judge kit | ❌ |
@@ -126,10 +126,12 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 
 ## 7. Next steps, in order
 
-1. **Gate 2: load replay.** `node scripts/replay.mjs --minutes 60 --start "Tue 10:00"` (needs nodes connected + `demo.mjs start`). Gate: every request ends Settled or Cancelled/Unpaid/Expired/Withdrawn (none stuck), and agent + provider balances reconcile with the market's records. Write the result into `spike/RESULTS.md` or a new `docs/REPLAY.md`.
-2. **Look at the dashboard in a real browser** (`http://127.0.0.1:8400/?demo=1` and live during the replay): layout, label collisions, chart hover. The proof panel now uses `agent_balance_at_win` (recorded by the market in memory when a request wins).
-3. M12 judge kit, M13 README (real-vs-simulated table, honest limits from PRD §4.6, runbook).
-4. The "should" items (M7b type script, M8 Biscuit), then the "could" items if there's time.
+1. **Restart the market** (`node scripts/demo.mjs stop market && node scripts/demo.mjs start market`) so it runs the privacy fix and starts the **typed** anchor chain. Then, after 10+ minutes, run `node scripts/verify-anchors.mjs`: it should print "on-chain rules: ENFORCED".
+2. **M8 Biscuit (code written, uncommitted):** `node scripts/nodes.mjs biscuit`, then `nodes.mjs stop provA provB`, `start provA provB`, `connect`, restart the market. Check with `agent/cli.mjs ask` and `chaos.mjs crash`. Then commit and update README's honest limits (the "no Biscuit yet" line).
+3. **M12 Docker kit (written, uncommitted, untested):** start Docker Desktop, `docker compose -f docker/compose.yml up --build`. First run: model download + 6 faucet claims + ~15 min of channel opening. Fix whatever breaks, then commit.
+4. **Ask the owner** before spending on the VM: the "hosted page" half of M12 and a public hub need it.
+5. M13: demo video script and recording (owner), interview evidence (research/D).
+6. "Could" items: M10 reserved lanes, M11 encrypted-answer mode.
 
 ## 8. Known issues and lessons (read before debugging)
 
@@ -156,6 +158,7 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 
 ## Log (newest first)
 
+- **17 Dec (Gate 2):** 1-hour load replay passed: 1,014 requests, 0 left open, every Fiber balance reconciled to the shannon; peak priority price 0.0123 CKB vs 0.0006 calm. `replay.mjs` now does the Gate 2 reconciliation itself. Details in `spike/RESULTS.md`.
 - **17 Dec (M7b, 50a077e):** Anchor type script written in Rust, 8 KB, deployed to testnet. Live test: genesis + append accepted; skip-a-seq, lowered stats, destroy and fork all rejected by CKB with the script's own codes (7, 11, 13, 15) although the market's key signed them. **Work in progress, uncommitted:** (a) M8 Biscuit: `src/fiber/clients.mjs` (`nodeClient`), every script switched to it, `nodes.mjs biscuit`; the scoping was verified on a throwaway fnn (scoped token: invoices only; expired token refused), but it is **not yet applied to provA/provB** (needs `nodes.mjs biscuit`, then restart those two nodes, after the replay); (b) M12 Docker kit: `docker/Dockerfile`, `docker/run.sh`, `docker/compose.yml`, `.dockerignore`, `nodes.mjs fund --if-low --wait`, `FAA_HOST`/`FAA_LLAMA` env; **not yet built or run** (Docker Desktop was not running).
 - **17 Dec (privacy fix, 1a8b484):** The public SSE feed and `/v1/market` were broadcasting every agent's answer and open invoice, and anyone with a request id could withdraw it or raise its bid. Now submit returns a per-request `key`; the full view, raise and withdraw need header `x-request-key` (or the admin token). Added `GET /v1/requests?recent=N` (public view) for the dashboard backlog and `scripts/dash-check.mjs` (headless Edge via DevTools: connection pill, rows, JS errors). 44 tests pass. **The running market was started before this commit: restart it (`demo.mjs stop market`, `start market`) after the Gate 2 replay finishes.**
 - **17 Dec (later):** Fixed "no path found" (provA had lost its peers after sleep; added `nodes.mjs connect`). **M0 spike: Gate 1 passed** (e1–e5, plus e3 with 100 holds; E5: 80 payments in 10 min, 0 failures). First live end-to-end paid request through the market. Chaos 5/5 pass live. Committed the M6 dashboard (1286fbb) plus API fixes (round times, provider fault mode, anchor funding note).

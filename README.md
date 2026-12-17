@@ -39,6 +39,7 @@ the market's own Fiber node, which only forwards payments and never holds funds.
 | Load | **Replayed**: the 3 demo agents send requests at rates that follow a congestion curve from `src/monitor` (OpenRouter endpoint uptime + the Claude status page). The curve is labelled "measured", or "fallback" when it is built from the providers' published peak windows |
 | Agents, providers | **Ours**: demo scripts on their own nodes. No outside developer or host yet |
 | CKB anchors and provider stats | **Real**, testnet cells, verifiable with `scripts/verify-anchors.mjs` |
+| Append-only rule for the anchors | **Real, on-chain**: a Rust type script (`contracts/anchor-type`, 8 KB) deployed on testnet. CKB itself rejects a fork, a gap, a rewrite, lowered provider stats or deletion, even when the market's own key signs the transaction |
 
 ## Measured on testnet (17 Dec 2026)
 
@@ -50,7 +51,8 @@ Details in [spike/RESULTS.md](spike/RESULTS.md); raw output in `spike/results/`.
 - **Chaos, live** (`scripts/chaos.mjs`): the provider crashes after the money is locked, returns an empty answer or hangs, the
   winner never pays, or the market restarts mid-answer. 5/5 pass: in every case the agent's balance on its own node
   is back to the shannon, or the slot is freed.
-- **Load replay (Gate 2)**: pending.
+- **Anchor rules on-chain** (`scripts/anchor-type-check.mjs`): genesis and append accepted. Skipping a sequence number, lowering a provider's delivered count, destroying the chain and forging a second genesis were each rejected by CKB, with the script's own error codes (7, 11, 13, 15).
+- **Load replay (Gate 2), one hour, 1,014 requests through calm and peak**: no request left open, no payment left held, and every agent's and provider's Fiber balance moved by exactly what the market recorded, to the shannon. At peak the average priority price was 0.0123 CKB per request against 0.0006 CKB when calm. The zero-bid background agent waited, and 30 of its requests expired at peak.
 
 ## Honest limits
 
@@ -111,6 +113,7 @@ node scripts/verify-anchors.mjs           # check the log against the CKB anchor
 | `src/provider/` | Adapter in front of llama.cpp: measures TTFT, fault switch for chaos tests |
 | `src/fiber/` | fnn JSON-RPC client; an in-memory fake for tests |
 | `src/anchor/` | Merkle anchors on CKB (cell chain, format FAA1) and the verifier |
+| `contracts/anchor-type/` | The type script that makes the anchor chain append-only on-chain (Rust; `cargo test --lib` for the rules) |
 | `src/monitor/` | Congestion monitor → hour-of-week profile |
 | `dashboard/` | Live dashboard: price chart, providers, requests, a proof panel read from the Fiber nodes, rounds, anchors |
 | `scripts/` | Node management, spike, demo services, replay, chaos, anchor tools |
