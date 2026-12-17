@@ -21,7 +21,7 @@ for (const p of cfg.providers) {
   // -np = parallel slots: the provider's real concurrency, the same number it declares to the market.
   SERVICES[`llama-${p.id}`] = {
     cmd: LLAMA,
-    args: ["-m", MODEL, "--host", "127.0.0.1", "--port", String(p.llamaPort), "-np", String(p.slots), "-t", String(p.llamaThreads ?? 3), "-c", String(2048 * p.slots)],
+    args: ["-m", MODEL, "--host", "127.0.0.1", "--port", String(p.llamaPort), "-np", String(p.slots), "-t", String(process.env.FAA_LLAMA_THREADS ?? p.llamaThreads ?? 3), "-c", String(2048 * p.slots)],
     health: `http://127.0.0.1:${p.llamaPort}/health`,
   };
 }
