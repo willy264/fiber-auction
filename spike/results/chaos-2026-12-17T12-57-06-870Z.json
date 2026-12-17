@@ -1,0 +1,28 @@
+{
+  "at": "2026-12-17T12:57:06.872Z",
+  "agent_spendable_ckb": 1376.78969288,
+  "results": [
+    {
+      "scenario": "provider crashes after the money is locked",
+      "pass": true,
+      "state": "Cancelled",
+      "reason": "not delivered: provider crashed (fault switch)",
+      "agent_payment": "Failed",
+      "failed_error": "InvoiceCancelled",
+      "balance_before": "137678969288",
+      "balance_after": "137678969288",
+      "restored_to_the_shannon": true
+    },
+    {
+      "scenario": "provider hangs; market times out",
+      "pass": true,
+      "state": "Cancelled",
+      "reason": "not delivered: provider timed out",
+      "agent_payment": "Failed",
+      "failed_error": "InvoiceCancelled",
+      "balance_before": "137678969288",
+      "balance_after": "137678969288",
+      "restored_to_the_shannon": true
+    }
+  ]
+}

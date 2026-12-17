@@ -1,0 +1,13 @@
+{
+  "pass": true,
+  "payer_status_while_held": "Inflight",
+  "agent_pending_tlcs_while_held": 1,
+  "agent_held_ckb": 1.001,
+  "wrong_secret_response": "settle_invoice: Hash mismatch",
+  "receipt_equals_K": true,
+  "fee_ckb": 0.001,
+  "lock_ms": 140,
+  "release_ms": 122,
+  "agent_spent_ckb": 1.001,
+  "provider_gained_ckb": 1
+}

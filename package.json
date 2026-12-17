@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "description": "Agents bid for priority on congested AI inference; each request is paid with a Fiber hold invoice that settles only on delivery.",
-  "engines": { "node": ">=22.13" },
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
     "test": "node --test \"test/*.test.mjs\"",
     "nodes": "node scripts/nodes.mjs",
@@ -13,6 +15,7 @@
     "monitor": "node src/monitor/main.mjs"
   },
   "dependencies": {
+    "@biscuit-auth/biscuit-wasm": "^0.7.0",
     "@ckb-ccc/core": "^1.12.0"
   }
 }

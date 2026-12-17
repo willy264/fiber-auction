@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { loadDemoConfig, DATA, ROOT } from "../src/common/config.mjs";
 
 const RUN = join(DATA, "run");
-const LLAMA = join(DATA, "dl-llama", process.platform === "win32" ? "llama-server.exe" : "llama-server");
+const LLAMA = process.env.FAA_LLAMA ?? join(DATA, "dl-llama", process.platform === "win32" ? "llama-server.exe" : "llama-server");
 const MODEL = process.env.FAA_MODEL ?? join(DATA, "models", "qwen2.5-0.5b-instruct-q4_k_m.gguf");
 const cfg = loadDemoConfig();
 

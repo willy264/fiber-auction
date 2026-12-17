@@ -117,7 +117,7 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 | M6 | Dashboard | ✅ done (committed 17 Dec); needs a visual check in a browser |
 | M7 | CKB anchors | ✅ done (committed); the market's anchor service is running |
 | M7b | Append-only type script (Rust) | ✅ done 17 Dec (50a077e): deployed on testnet, 4 attacks rejected by CKB. The market's anchor service starts a new **typed** chain (from record 1) at its next restart |
-| M8 | Biscuit-scoped market control | ❌ not started (should) |
+| M8 | Biscuit-scoped market control | ✅ done 17 Dec, applied live to provA/provB (market token: invoices only, expires 2027-03-17; re-mint with `nodes.mjs biscuit`) |
 | M9 | Load replay + chaos tests | ✅ chaos 5/5 live; **Gate 2 passed** (1-hour replay, 1,014 requests, balances reconcile to the shannon) |
 | M10 | Reserved lanes | ❌ (could; only after the core works) |
 | M11 | Encrypted-answer mode | ❌ (could) |
@@ -126,16 +126,16 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 
 ## 7. Next steps, in order
 
-1. **Restart the market** (`node scripts/demo.mjs stop market && node scripts/demo.mjs start market`) so it runs the privacy fix and starts the **typed** anchor chain. Then, after 10+ minutes, run `node scripts/verify-anchors.mjs`: it should print "on-chain rules: ENFORCED".
-2. **M8 Biscuit (code written, uncommitted):** `node scripts/nodes.mjs biscuit`, then `nodes.mjs stop provA provB`, `start provA provB`, `connect`, restart the market. Check with `agent/cli.mjs ask` and `chaos.mjs crash`. Then commit and update README's honest limits (the "no Biscuit yet" line).
-3. **M12 Docker kit (written, uncommitted, untested):** start Docker Desktop, `docker compose -f docker/compose.yml up --build`. First run: model download + 6 faucet claims + ~15 min of channel opening. Fix whatever breaks, then commit.
-4. **Ask the owner** before spending on the VM: the "hosted page" half of M12 and a public hub need it.
-5. M13: demo video script and recording (owner), interview evidence (research/D).
-6. "Could" items: M10 reserved lanes, M11 encrypted-answer mode.
+1. The market was restarted at 12:56 UTC on 17 Dec with the privacy fix, typed anchors and Biscuit tokens. After 10+ minutes, run `node scripts/verify-anchors.mjs`: it should print "on-chain rules: ENFORCED".
+2. **M12 Docker kit (written, uncommitted, untested):** start Docker Desktop, `docker compose -f docker/compose.yml up --build`. First run: model download + 6 faucet claims + ~15 min of channel opening. Fix whatever breaks, then commit.
+3. **Ask the owner** before spending on the VM: the "hosted page" half of M12 and a public hub need it.
+4. M13: demo video script and recording (owner), interview evidence (research/D).
+5. "Could" items: M10 reserved lanes, M11 encrypted-answer mode.
 
 ## 8. Known issues and lessons (read before debugging)
 
 - **"PathFind error: no path found" while every channel is ChannelReady = a peer is offline.** After the PC slept, provA had lost all its peers and fnn never reconnected. Run `node scripts/nodes.mjs connect`. Diagnose with `list_peers` on the hub (8411) and `send_payment {target_pubkey, amount, keysend:true, dry_run:true}` from the hub to each provider.
+- **provA and provB require Biscuit tokens on every RPC** (since 17 Dec). Scripts get the owner token automatically through `src/fiber/clients.mjs` (`nodeClient`). A raw `curl` to ports 8421/8431 needs `-H "authorization: Bearer $(cat .data/fiber/provA/owner.token)"`. The market's token is in `.data/market/tokens/`. If the market token expires, the market cannot settle or cancel: re-run `nodes.mjs biscuit` and restart the market (the node keys stay, so no node restart is needed).
 - **Use `https://testnet.ckb.dev/` for nodes, not `testnet.ckbapp.dev`.** The template default `testnet.ckbapp.dev` times out on large responses: the 2.3 MB genesis block that channel funding reads took over 60 s. As a result, every channel funding failed with "error decoding response body". `nodes.mjs install` now rewrites `ckb.rpc_url` accordingly.
 - **Open channels one at a time.** `topology` waits for ChannelReady and reopens aborted fundings. `open_channel` needs the peer's Init handshake first ("feature not found" → retry after a few seconds).
 - **Fiber never auto-cancels a `Received` hold.** The market must cancel at its own deadline. Always pass `tlc_expiry_limit` on `send_payment`, or funds can be locked for days (research/C §3.3).
@@ -158,6 +158,7 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 
 ## Log (newest first)
 
+- **17 Dec (M8):** Biscuit RPC auth on provA/provB. The market's token works for invoices only; on the live nodes it is refused for node_info, list_channels, list_peers, send_payment and shutdown_channel. A real ask settled through it, chaos crash and hang passed (refunds through it), and spike e1 on provB passed through the owner token. `nodes.mjs` also gained `fund --if-low --wait` (for Docker).
 - **17 Dec (Gate 2):** 1-hour load replay passed: 1,014 requests, 0 left open, every Fiber balance reconciled to the shannon; peak priority price 0.0123 CKB vs 0.0006 calm. `replay.mjs` now does the Gate 2 reconciliation itself. Details in `spike/RESULTS.md`.
 - **17 Dec (M7b, 50a077e):** Anchor type script written in Rust, 8 KB, deployed to testnet. Live test: genesis + append accepted; skip-a-seq, lowered stats, destroy and fork all rejected by CKB with the script's own codes (7, 11, 13, 15) although the market's key signed them. **Work in progress, uncommitted:** (a) M8 Biscuit: `src/fiber/clients.mjs` (`nodeClient`), every script switched to it, `nodes.mjs biscuit`; the scoping was verified on a throwaway fnn (scoped token: invoices only; expired token refused), but it is **not yet applied to provA/provB** (needs `nodes.mjs biscuit`, then restart those two nodes, after the replay); (b) M12 Docker kit: `docker/Dockerfile`, `docker/run.sh`, `docker/compose.yml`, `.dockerignore`, `nodes.mjs fund --if-low --wait`, `FAA_HOST`/`FAA_LLAMA` env; **not yet built or run** (Docker Desktop was not running).
 - **17 Dec (privacy fix, 1a8b484):** The public SSE feed and `/v1/market` were broadcasting every agent's answer and open invoice, and anyone with a request id could withdraw it or raise its bid. Now submit returns a per-request `key`; the full view, raise and withdraw need header `x-request-key` (or the admin token). Added `GET /v1/requests?recent=N` (public view) for the dashboard backlog and `scripts/dash-check.mjs` (headless Edge via DevTools: connection pill, rows, JS errors). 44 tests pass. **The running market was started before this commit: restart it (`demo.mjs stop market`, `start market`) after the Gate 2 replay finishes.**

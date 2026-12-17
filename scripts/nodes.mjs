@@ -5,10 +5,13 @@
 //   node scripts/nodes.mjs start [name...]    start nodes in the background (default: all)
 //   node scripts/nodes.mjs stop [name...]
 //   node scripts/nodes.mjs status             running?, pubkey, L1 balance, channels
-//   node scripts/nodes.mjs fund [name...]     claim 10,000 test CKB per node from the Nervos faucet
+//   node scripts/nodes.mjs fund [name...] [--if-low] [--wait]   claim 10,000 test CKB per node from the Nervos faucet
 //   node scripts/nodes.mjs topology           connect peers and open the demo channels (hub <-> everyone)
 //   node scripts/nodes.mjs channels [name]    list channels with balances and pending TLCs
 //   node scripts/nodes.mjs connect            reconnect every node to the hub (needed after the PC sleeps)
+//   node scripts/nodes.mjs biscuit [--days 90] turn on Biscuit RPC auth on the provider nodes and mint their tokens
+//                                             (an owner token, and an invoices-only token for the market); then
+//                                             restart those nodes: stop provA provB && start provA provB
 //   node scripts/nodes.mjs logs <name>
 //
 // Everything lives in .data/fiber (git-ignored). Nodes listen on 127.0.0.1 only.
@@ -18,8 +21,9 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync, openSync, rmSync } 
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { scriptToAddress } from "../src/common/ckb-address.mjs";
-import { fiberNode, hex, CKB, ckb, sleep, big } from "../src/fiber/rpc.mjs";
+import { hex, CKB, ckb, sleep, big } from "../src/fiber/rpc.mjs";
 import { NODES } from "../src/common/topology.mjs";
+import { nodeClient, ownerTokenPath, marketTokenPath } from "../src/fiber/clients.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const BASE = process.env.FIBER_HOME ?? join(ROOT, ".data", "fiber");
@@ -33,7 +37,7 @@ const CKB_RPC = "https://testnet.ckb.dev/";
 const pwFile = join(BASE, "password.txt");
 const pidFile = (n) => join(BASE, n, "fnn.pid");
 const names = (args) => (args.length ? args : Object.keys(NODES));
-const node = (n) => fiberNode(`http://127.0.0.1:${NODES[n].rpc}`);
+const node = (n) => nodeClient(n);
 
 function password() {
   if (!existsSync(pwFile)) throw new Error("Run install first (no password file)");
@@ -141,10 +145,22 @@ async function status() {
   }
 }
 
-async function fund(list) {
+// --if-low: skip nodes that already have channels or at least 3,000 CKB (so a restart doesn't re-claim).
+// --wait:   block until every claimed node shows at least 3,000 CKB on L1 (the faucet takes a minute or two).
+async function fund(list, { ifLow = false, wait = false } = {}) {
+  const claimed = [];
   for (const n of list) {
-    const info = await node(n).info();
+    let info;
+    for (let i = 0; !info; i++) { // a node that was just started needs a few seconds before its RPC answers
+      try { info = await node(n).info(); } catch (e) { if (i > 30) throw e; await sleep(2000); }
+    }
     const address = scriptToAddress(info.default_funding_lock_script, "ckt");
+    if (ifLow) {
+      const bal = await l1Balance(info.default_funding_lock_script).catch(() => null);
+      const chans = await node(n).channels().catch(() => []);
+      if (chans.length || (bal != null && bal >= 3000)) { console.log(`${n}: funded already (${bal} CKB, ${chans.length} channels)`); continue; }
+    }
+    claimed.push([n, info.default_funding_lock_script]);
     const res = await fetch(FAUCET, {
       method: "POST",
       headers: { "content-type": "application/json", accept: "application/json" },
@@ -152,6 +168,15 @@ async function fund(list) {
     });
     console.log(`${n}: faucet ${res.status} ${(await res.text()).slice(0, 160)}`);
     await sleep(1500);
+  }
+  if (!wait) return;
+  for (const [n, lock] of claimed) {
+    for (let i = 0; ; i++) {
+      const bal = await l1Balance(lock).catch(() => null);
+      if (bal != null && bal >= 3000) { console.log(`${n}: ${bal} CKB on L1`); break; }
+      if (i > 60) throw new Error(`${n}: faucet funds did not arrive within 10 minutes`);
+      await sleep(10_000);
+    }
   }
 }
 
@@ -226,6 +251,37 @@ async function connect() {
   throw new Error("some nodes are still not connected to the hub");
 }
 
+// Build plan M8. Each provider node gets its own Biscuit root key; the node only accepts tokens signed by it.
+//   owner token:  every permission, for the provider's own tooling (this script, spike, chaos)
+//   market token: read("invoices") + write("invoices") with an expiry. That is exactly new_invoice, get_invoice,
+//                 parse_invoice, settle_invoice and cancel_invoice: enough to run design (c), nothing else.
+// Checked against fnn v0.10.1: the market token cannot call node_info, list_channels, send_payment or
+// shutdown_channel, and an expired token is refused. When the market token expires the market can no longer settle,
+// so re-run this command before then (it keeps each node's root key and re-mints the tokens).
+async function biscuit({ days = 90 } = {}) {
+  const { PrivateKey, Biscuit, SignatureAlgorithm } = await import("@biscuit-auth/biscuit-wasm");
+  const until = new Date(Date.now() + days * 86_400_000).toISOString().replace(/\.\d+Z$/, "Z");
+  for (const [n, spec] of Object.entries(NODES)) {
+    if (spec.role !== "provider") continue;
+    const keyFile = join(BASE, n, "biscuit-root.key");
+    const root = existsSync(keyFile) ? PrivateKey.fromString(readFileSync(keyFile, "utf8").trim()) : new PrivateKey(SignatureAlgorithm.Ed25519);
+    writeFileSync(keyFile, root.toString(), { mode: 0o600 });
+    const mint = (code) => { const b = Biscuit.builder(); b.addCode(code); return b.build(root).toBase64(); };
+    const rights = ["node", "channels", "invoices", "payments", "peers", "graph", "watchtower", "cch"];
+    writeFileSync(ownerTokenPath(n), mint(rights.map((r) => `read("${r}"); write("${r}");`).join(" ")) + "\n", { mode: 0o600 });
+    mkdirSync(dirname(marketTokenPath(n)), { recursive: true });
+    writeFileSync(marketTokenPath(n), mint(`read("invoices"); write("invoices"); check if time($t), $t < ${until};`) + "\n", { mode: 0o600 });
+    const cfgFile = join(BASE, n, "config.yml");
+    let cfg = readFileSync(cfgFile, "utf8").replace(/\n\s*biscuit_public_key: "[^"]*"/, "");
+    const listen = `listening_addr: "127.0.0.1:${spec.rpc}"`;
+    if (!cfg.includes(listen)) throw new Error(`${cfgFile}: rpc listening_addr not found; edit by hand`);
+    cfg = cfg.replace(listen, `${listen}\n  biscuit_public_key: "${root.getPublicKey().toString()}"`);
+    writeFileSync(cfgFile, cfg);
+    console.log(`${n}: Biscuit auth configured; market token valid until ${until}`);
+  }
+  console.log("Restart the provider nodes to apply: node scripts/nodes.mjs stop provA provB && node scripts/nodes.mjs start provA provB");
+}
+
 async function channels(list) {
   for (const n of list) {
     const chans = await node(n).channels();
@@ -243,12 +299,13 @@ try {
     case "start": names(args).forEach(startOne); break;
     case "stop": names(args).forEach(stopOne); break;
     case "status": await status(); break;
-    case "fund": await fund(names(args)); break;
+    case "fund": await fund(names(args.filter((a) => !a.startsWith("--"))), { ifLow: args.includes("--if-low"), wait: args.includes("--wait") }); break;
     case "topology": await topology(); break;
     case "channels": await channels(names(args)); break;
     case "connect": await connect(); break;
+    case "biscuit": await biscuit({ days: Number(args[args.indexOf("--days") + 1]) || 90 }); break;
     case "logs": console.log(readFileSync(join(BASE, args[0] ?? "hub", "node.log"), "utf8").split("\n").slice(-40).join("\n")); break;
-    default: console.log(readFileSync(fileURLToPath(import.meta.url), "utf8").split("\n").slice(0, 14).join("\n"));
+    default: console.log(readFileSync(fileURLToPath(import.meta.url), "utf8").split("\n").slice(0, 17).join("\n"));
   }
 } catch (e) {
   console.error("ERROR:", e.message);

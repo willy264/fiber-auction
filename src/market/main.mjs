@@ -4,12 +4,12 @@ import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { loadDemoConfig, secrets, DATA, ROOT } from "../common/config.mjs";
-import { rpcUrl } from "../common/topology.mjs";
-import { fiberNode, balances, tlcHeld } from "../fiber/rpc.mjs";
+import { balances, tlcHeld } from "../fiber/rpc.mjs";
 import { adapterClient } from "../provider/adapter.mjs";
 import { makeLog } from "./log.mjs";
 import { makeEngine } from "./engine.mjs";
 import { makeServer } from "./server.mjs";
+import { nodeClient } from "../fiber/clients.mjs";
 
 const cfg = loadDemoConfig();
 const sec = secrets();
@@ -26,7 +26,7 @@ const providers = cfg.providers.map((p) => ({
   slots: p.slots,
   pricePerRequest: BigInt(p.pricePerRequest),
   pricePer1kTokens: BigInt(p.pricePer1kTokens),
-  fiber: fiberNode(rpcUrl(p.node)),
+  fiber: nodeClient(p.node, { as: "market" }), // invoices-only Biscuit token when the provider has auth on
   adapter: adapterClient({ url: `http://127.0.0.1:${p.adapterPort}`, token: sec.providerTokens[p.id] }),
 }));
 
@@ -45,7 +45,7 @@ const engine = makeEngine({
 
 // Proof panel: what the Fiber nodes themselves say about a request (read-only). The demo agents' nodes are on this
 // PC, so the market can show their side too; a real agent would show its own.
-const agentNodes = Object.fromEntries(cfg.agents.map((a) => [a.id, fiberNode(rpcUrl(a.node))]));
+const agentNodes = Object.fromEntries(cfg.agents.map((a) => [a.id, nodeClient(a.node)]));
 // The agent's balance when its request won, before any money moved, so the proof panel can show a true "before".
 // In memory only (the last 2,000 requests); after a market restart the panel falls back to its own estimate.
 const balanceAtWin = new Map();
@@ -95,6 +95,7 @@ try {
 await engine.reconcile();
 engine.start();
 const server = makeServer({ engine, log, anchors, proof, admin, staticDir: join(ROOT, "dashboard"), adminToken: sec.adminToken });
-server.listen(cfg.market.port, "127.0.0.1", () => {
+// FAA_HOST=0.0.0.0 only inside a container (docker/), where the port is published to the host's 127.0.0.1.
+server.listen(cfg.market.port, process.env.FAA_HOST ?? "127.0.0.1", () => {
   console.log(`market on http://127.0.0.1:${cfg.market.port}  (round every ${cfg.market.roundMs / 1000}s, log key ${log.publicKeyHex.slice(0, 18)}…)`);
 });

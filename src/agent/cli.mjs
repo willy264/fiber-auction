@@ -3,9 +3,9 @@
 //   node src/agent/cli.mjs <agentId> balance                                      the agent node's channel balance
 // Bids are in CKB. The agent's caps (maxPerRequest, budgetPerHour) come from config/demo.json.
 import { loadDemoConfig } from "../common/config.mjs";
-import { rpcUrl } from "../common/topology.mjs";
-import { fiberNode, balances, ckb } from "../fiber/rpc.mjs";
+import { balances, ckb } from "../fiber/rpc.mjs";
 import { makeAgent } from "./sdk.mjs";
+import { nodeClient } from "../fiber/clients.mjs";
 
 const [agentId, cmd, ...rest] = process.argv.slice(2);
 const cfg = loadDemoConfig();
@@ -18,7 +18,7 @@ const opt = (name, dflt) => {
   const i = rest.indexOf(`--${name}`);
   return i >= 0 ? rest[i + 1] : dflt;
 };
-const node = fiberNode(rpcUrl(a.node));
+const node = nodeClient(a.node);
 const market = process.env.MARKET_URL ?? `http://127.0.0.1:${cfg.market.port}`;
 
 if (cmd === "balance") {

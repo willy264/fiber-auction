@@ -34,6 +34,7 @@ the market's own Fiber node, which only forwards payments and never holds funds.
 | Part | Status |
 |---|---|
 | Fiber nodes, channels, hold invoices, settle and cancel | **Real**: 6 testnet nodes on v0.10.1 (hub, 2 providers, 3 agents) |
+| The market's access to provider nodes | **Real**: Biscuit-authenticated RPC, scoped to invoices, with an expiry |
 | Inference | **Real**: llama.cpp (CPU) serving Qwen2.5-0.5B-Instruct. Small model, real answers |
 | Scarcity | **Real**: a provider's slots are its model server's actual parallel slots (`-np`), 1 and 2 |
 | Load | **Replayed**: the 3 demo agents send requests at rates that follow a congestion curve from `src/monitor` (OpenRouter endpoint uptime + the Claude status page). The curve is labelled "measured", or "fallback" when it is built from the providers' published peak windows |
@@ -69,8 +70,11 @@ Details in [spike/RESULTS.md](spike/RESULTS.md); raw output in `spike/results/`.
   per-second market.
 - **At most 125 pending payments per channel direction** (Fiber's cap). The market keeps far fewer in flight: one per
   busy slot plus those in the pay window.
-- **The market controls provider invoices through the provider node's RPC.** Scoping that access with a Biscuit
-  token (build plan M8) is not done yet. Today the provider must trust the market's RPC access to its node.
+- **The market controls provider invoices through the provider node's RPC**, using a Biscuit token the provider
+  mints (`node scripts/nodes.mjs biscuit`). It allows exactly create, read, settle and cancel invoices, and it expires.
+  On the live provider nodes it is refused for payments, channels, peers and node info. So the market can decide an
+  invoice's fate but cannot move the provider's money. The token expires (90 days by default) and must be re-minted
+  before then.
 - **All on one PC.** If the PC sleeps, nodes lose their peers (fix: `node scripts/nodes.mjs connect`).
 
 ## Run it

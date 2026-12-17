@@ -9,15 +9,15 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { loadDemoConfig, secrets, ROOT } from "../src/common/config.mjs";
-import { rpcUrl } from "../src/common/topology.mjs";
-import { fiberNode, balances, sleep, ckb } from "../src/fiber/rpc.mjs";
+import { balances, sleep, ckb } from "../src/fiber/rpc.mjs";
 import { makeAgent } from "../src/agent/sdk.mjs";
+import { nodeClient } from "../src/fiber/clients.mjs";
 
 const cfg = loadDemoConfig();
 const MARKET = `http://127.0.0.1:${cfg.market.port}`;
 const admin = secrets().adminToken;
 const A = cfg.agents[0];
-const agentNode = fiberNode(rpcUrl(A.node));
+const agentNode = nodeClient(A.node);
 const model = cfg.providers[0].model;
 const msg = [{ role: "user", content: "Name a colour." }];
 
@@ -73,7 +73,7 @@ const scenarios = {
     let v = await res.json();
     const t0 = Date.now();
     while (!["Unpaid", "Settled", "Cancelled", "Expired"].includes(v.state) && Date.now() - t0 < 60_000) v = await get(v.id, v.version, 25_000);
-    const inv = await fiberNode(rpcUrl(cfg.providers.find((p) => p.id === v.provider).node)).getInvoice(v.payment_hash);
+    const inv = await nodeClient(cfg.providers.find((p) => p.id === v.provider).node).getInvoice(v.payment_hash);
     const after = await settledBalance();
     return { scenario: "winner never pays", pass: v.state === "Unpaid" && inv.status === "Cancelled" && after === before, state: v.state, reason: v.reason, provider_invoice: inv.status, slot_freed_after_ms: Date.now() - t0 };
   },

@@ -9,8 +9,8 @@
 // Every run writes spike/results/<exp>-<timestamp>.json. Amounts are tiny (0.01-1 CKB).
 import { randomBytes, createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { fiberNode, sleep, big, ckb, balances, tlcHeld } from "../src/fiber/rpc.mjs";
-import { rpcUrl } from "../src/common/topology.mjs";
+import { sleep, big, ckb, balances, tlcHeld } from "../src/fiber/rpc.mjs";
+import { nodeClient } from "../src/fiber/clients.mjs";
 
 const sha256 = (buf) => "0x" + createHash("sha256").update(buf).digest("hex");
 const secret = () => {
@@ -62,7 +62,7 @@ async function lockOne(agent, prov, amount, label) {
 }
 
 async function e1(agentName = "agent1", provName = "provA") {
-  const agent = fiberNode(rpcUrl(agentName)), prov = fiberNode(rpcUrl(provName));
+  const agent = nodeClient(agentName), prov = nodeClient(provName);
   const before = { agent: await balances(agent), prov: await balances(prov) };
   const amount = 100_000_000n; // 1 CKB
   const L = await lockOne(agent, prov, amount, "e1");
@@ -101,7 +101,7 @@ async function e1(agentName = "agent1", provName = "provA") {
 }
 
 async function e2(agentName = "agent1", provName = "provA") {
-  const agent = fiberNode(rpcUrl(agentName)), prov = fiberNode(rpcUrl(provName));
+  const agent = nodeClient(agentName), prov = nodeClient(provName);
   const before = await balances(agent);
   const L = await lockOne(agent, prov, 100_000_000n, "e2");
   const held = await balances(agent);
@@ -139,7 +139,7 @@ async function e2(agentName = "agent1", provName = "provA") {
 
 async function e3(n = 20, agentName = "agent1", provName = "provA") {
   n = Number(n);
-  const agent = fiberNode(rpcUrl(agentName)), prov = fiberNode(rpcUrl(provName)), hub = fiberNode(rpcUrl("hub"));
+  const agent = nodeClient(agentName), prov = nodeClient(provName), hub = nodeClient("hub");
   const before = await balances(agent);
   const amount = 10_000_000n; // 0.1 CKB
   const start = t();
@@ -176,7 +176,7 @@ async function e3(n = 20, agentName = "agent1", provName = "provA") {
 
 async function e4(n = 50, agentName = "agent1", provName = "provA") {
   n = Number(n);
-  const agent = fiberNode(rpcUrl(agentName)), prov = fiberNode(rpcUrl(provName));
+  const agent = nodeClient(agentName), prov = nodeClient(provName);
   const rows = [];
   for (let i = 0; i < n; i++) {
     try {
@@ -204,7 +204,7 @@ async function e4(n = 50, agentName = "agent1", provName = "provA") {
 }
 
 async function e5(minutes = 30, agentName = "agent1", provName = "provA") {
-  const agent = fiberNode(rpcUrl(agentName)), prov = fiberNode(rpcUrl(provName));
+  const agent = nodeClient(agentName), prov = nodeClient(provName);
   const endAt = Date.now() + Number(minutes) * 60_000;
   const micro = [], holds = [];
   let tick = 0;
