@@ -220,6 +220,8 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 
 ## Log (newest first)
 
+- **18 Dec (public path prep):** Dashboard API and SSE URLs now retain a Caddy path prefix, so the live interface works under `/auction/` as well as `/`. This is ready for the approved additive route on the shared server.
+
 - **18 Dec (dashboard UX):** Added a visible fixture-demo link with a live-market return link, keyboard-accessible request rows, focus styling, mobile-safe wrappers for rounds and anchors, an explicit admin-token label, table accessibility labels, retrying recent-request loading after a transient failure, and proof polling that stops at final states. Headless Edge fixture check passed with 28 requests, 10 rounds, 3 anchors, and no JS errors. `npm test` remains 45/45.
 
 - **18 Dec (market story):** Added a market and business-model section to `README.md` and a public dashboard panel explaining bursty demand, fixed provider priority premiums, pay-on-delivery, and the prototype's Fiber routing-fee revenue. The figures link back to the checked-in congestion research. `npm test` remains 45/45; the local Docker daemon and browser automation were unavailable, so the Docker kit and a live visual check remain untested.

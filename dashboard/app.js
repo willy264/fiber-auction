@@ -6,6 +6,14 @@
 // normal mode never shows invented data.
 
 const DEMO = new URLSearchParams(location.search).get("demo") === "1";
+// When Caddy serves the dashboard below a path such as /auction/, keep API and SSE requests on that path.
+const DASH_PREFIX = (() => {
+  const p = location.pathname;
+  if (!p || p === "/") return "";
+  const slash = p.indexOf("/", 1);
+  return slash < 0 ? p : p.slice(0, slash);
+})();
+const dashboardPath = (path) => `${DASH_PREFIX}${path}`;
 const SH = 100_000_000n;
 const TOKEN_KEY = "faa-admin-token";
 const FINAL = new Set(["Settled", "Cancelled", "Unpaid", "Expired", "Withdrawn", "Rejected"]);
@@ -86,7 +94,7 @@ async function api(path, opts) {
   // With the admin token saved, the market also returns each request's answer (otherwise it is the agent's alone).
   const token = localStorage.getItem(TOKEN_KEY);
   if (token && !opts) opts = { headers: { authorization: `Bearer ${token}` } };
-  const res = await fetch(path, opts);
+  const res = await fetch(dashboardPath(path), opts);
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw Object.assign(new Error(body.error ?? `HTTP ${res.status}`), { status: res.status });
   return body;
@@ -150,7 +158,7 @@ function setConn(on, text) {
   c.textContent = text ?? (on ? "live" : "disconnected");
 }
 function connect() {
-  const es = (sse.es = new EventSource("/v1/events"));
+  const es = (sse.es = new EventSource(dashboardPath("/v1/events")));
   es.addEventListener("hello", () => {
     sse.ok = true;
     sse.backoff = 1000;
