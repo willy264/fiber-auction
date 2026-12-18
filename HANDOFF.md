@@ -220,6 +220,8 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 
 ## Log (newest first)
 
+- **18 Dec (public dashboard):** Live and read-only at **https://51-21-54-215.sslip.io/auction/** (also http://51.21.54.215/auction/). Set up by another session in the server's Caddy (backups: `/etc/caddy/Caddyfile.before-faa-*`): `/auction/v1/admin*` returns 404, writes to `/auction/v1/requests` return 405, and Handoff's sites are unchanged. `dash-check` shows "live" with no JS errors. Link added to `docs/submission-answers.md`.
+
 - **18 Dec:** Demo video uploaded by the owner: https://vimeo.com/1256613101. Linked in README and in `docs/submission-answers.md`, whose video and GitHub links are now filled in; the untested Docker kit line was removed.
 
 - **18 Dec (pushed):** `main` pushed to **https://github.com/willy264/fiber-auction** (PUBLIC, the owner's choice, made knowing the server address is in the docs). Push only `main`; never the `backup/before-removing-coauthor-lines` branch. No Claude trailers.

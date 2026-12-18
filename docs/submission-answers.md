@@ -265,7 +265,7 @@ Everything else (the auction, the Fiber payments, the refunds and the blockchain
 
 ## 3. Hosted demo and testing instructions
 
-**Live dashboard:** [public link, once it is published on the server]
+**Live dashboard:** https://51-21-54-215.sslip.io/auction/ (live data from the market running on our server; read-only for visitors)
 
 **What a judge can see there, without installing anything:**
 - **Clearing price per round:** what priority cost every 10 seconds. A value of 0 means it was free because the model wasn't busy.
