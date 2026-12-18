@@ -167,6 +167,23 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 
 ## 7. Next steps, in order (updated 18 Dec)
 
+> **Hackathon rules (organisers' FAQ, 18 Dec):**
+> - **Judging criteria:** product value, market potential, functional completeness, user experience.
+> - **Required:** a **publicly hosted product interface** plus a video (under 10 min) showing the Fiber functionality.
+> - **Top-scoring projects:** judges ask for repo access at the technical round.
+> - **Submitting:** on CKBoost (JoyID or Metamask, testnet CKB from faucet.nervos.org); fallback email: lotus@nervos.community, before the deadline.
+> - **AI allowance:** keep the invoice.
+> - **Winners:** about end of Jan or early Feb.
+>
+> **Top priorities now:**
+> - (a) A public read-only dashboard on 51.21.54.215 (Caddy site + maybe the AWS firewall): **asked the owner, waiting for approval.**
+> - (b) A market and business-model section: README plus a page on the public site, with sourced figures.
+> - (c) A longer video (4-6 min) with a contested auction, the proof panel, the Biscuit refusal and the market story.
+> - (d) A private GitHub repo for the judges.
+>
+> Deadline: unknown, asked the owner.
+
+
 1. **M12 Docker kit (`docker/`, never built or run).** It needs 3-4 GB of free RAM: the owner must close Chrome, Spotify and Steam and start Docker Desktop (VS Code cannot be closed: the agent runs in it). Then run `FAA_PORT=8410 docker compose -f docker/compose.yml up --build`. The first run downloads the model, makes 6 faucet claims and spends about 15 min opening channels. Fix whatever breaks, then commit.
 2. **Demo video:** done (`.data/video/demo.mp4`). Optional: re-record during a short `replay.mjs` run so the price moves live on camera.
 3. **The owner gives a private GitHub remote:** push `main` only, never the `backup/...` branch. Check there are no Claude trailers first (section 2).
