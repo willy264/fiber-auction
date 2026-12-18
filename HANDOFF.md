@@ -25,7 +25,7 @@ When AI inference is congested, AI agents bid for queue priority. A uniform-pric
   - the repo stays local and private;
   - reserved lanes (PRD §4.4) are built only after the core works.
 
-- **No Claude attribution (owner, 17 Dec, top priority):** never add a `Co-Authored-By: Claude` trailer, a "Generated with Claude Code" line, or Claude as a collaborator. It distracts the judges. Commit only under the owner's own git identity. The 23 commits up to 221e978 still carry the trailer: strip them before the first push (waiting on the owner's OK; keep a backup branch and never push it).
+- **No Claude attribution (owner, 17 Dec, top priority):** never add a `Co-Authored-By: Claude` trailer, a "Generated with Claude Code" line, or Claude as a collaborator. It distracts the judges. Commit only under the owner's own git identity. Done 18 Dec: all old trailers were stripped (code unchanged, 45 tests pass). The old history is in the branch `backup/before-removing-coauthor-lines`: **never push it; push only `main`**. Commit IDs quoted in this file before 18 Dec are the old ones; find a commit by its message.
 
 ## 3. Map of the repo
 
@@ -190,7 +190,6 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 
 ## 9. Decisions still waiting on the owner
 
-- **Strip the Claude trailers from the old commits** before the first push (see section 2).
 - **A git remote:** none has been given yet; never push until there is one.
 - **On the shared server:** a public dashboard (Caddy or AWS firewall change) and auto-start after a reboot.
 
@@ -201,6 +200,8 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 ---
 
 ## Log (newest first)
+
+- **18 Dec:** With the owner's approval, rewrote the commit messages to drop every Claude trailer. The code tree is byte-identical, 45 tests pass, and the server's copy was replaced with the clean history; the stack kept running.
 
 - **18 Dec:** The owner set a new rule: no Claude attribution in commits (section 2). Listed what remains (sections 7 and 9). Fixed the stale M13 row.
 
