@@ -25,6 +25,8 @@ When AI inference is congested, AI agents bid for queue priority. A uniform-pric
   - the repo stays local and private;
   - reserved lanes (PRD §4.4) are built only after the core works.
 
+- **No Claude attribution (owner, 17 Dec, top priority):** never add a `Co-Authored-By: Claude` trailer, a "Generated with Claude Code" line, or Claude as a collaborator. It distracts the judges. Commit only under the owner's own git identity. The 23 commits up to 221e978 still carry the trailer: strip them before the first push (waiting on the owner's OK; keep a backup branch and never push it).
+
 ## 3. Map of the repo
 
 | Path | What it is | Status |
@@ -161,7 +163,7 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 | M10 | Reserved lanes | ❌ (could; only after the core works) |
 | M11 | Encrypted-answer mode | ❌ (could) |
 | M12 | Judge kit | ❌ |
-| M13 | README, docs, demo video | 🔄 README.md written 17 Dec (real-vs-simulated, measured numbers, honest limits, runbook); Gate 2 line still "pending"; no video yet |
+| M13 | README, docs, demo video | 🔄 README.md written 17 Dec (real-vs-simulated, measured numbers, honest limits, runbook); measured numbers including Gate 2; no video yet |
 
 ## 7. Next steps, in order
 
@@ -188,6 +190,10 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 
 ## 9. Decisions still waiting on the owner
 
+- **Strip the Claude trailers from the old commits** before the first push (see section 2).
+- **A git remote:** none has been given yet; never push until there is one.
+- **On the shared server:** a public dashboard (Caddy or AWS firewall change) and auto-start after a reboot.
+
 - **Spending:** the VM, Vast.ai GPU hours and API credit (see §2).
 - **Interviews** (research/D): does the owner send them, or does the agent draft them? Planned after 18 Dec.
 - **"New projects only" rule:** ask the organisers of the next Nervos hackathon before building in public.
@@ -195,6 +201,8 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 ---
 
 ## Log (newest first)
+
+- **18 Dec:** The owner set a new rule: no Claude attribution in commits (section 2). Listed what remains (sections 7 and 9). Fixed the stale M13 row.
 
 - **17 Dec (moved to AWS):** with the owner's approval, the whole live stack moved from the PC to the Handoff server 51.21.54.215. The move:
   1. Stopped everything on the PC.
