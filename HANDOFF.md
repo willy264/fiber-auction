@@ -220,6 +220,8 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 
 ## Log (newest first)
 
+- **18 Dec (pushed):** `main` pushed to **https://github.com/willy264/fiber-auction** (PUBLIC, the owner's choice, made knowing the server address is in the docs). Push only `main`; never the `backup/before-removing-coauthor-lines` branch. No Claude trailers.
+
 - **18 Dec:** Team of two. U-Iriamuzu (owner): development. Rachel Oni (@rachelakin on Telegram): business development, design, video compiling. Team answer updated in `docs/submission-answers.md`; the owner's Telegram handle is still to be filled in.
 
 - **18 Dec (submission answers):** Drafted all 15 CKBoost "Share your project details" answers in `docs/submission-answers.md`. They are market- and customer-focused, with sourced figures (MarketsandMarkets, OpenRouter State of AI 2026, Fireblocks and TRM Labs on x402) and stated TAM/SAM/SOM assumptions. `[brackets]` mark what only the owner can fill: team, team name, real user conversations, links. No user interviews have been done yet; don't claim any. The final-quest answers (pitch, video, hosted demo, what works) are at the end of the same file, in plain language. The owner must edit before submitting (the organisers penalise unedited AI text).
