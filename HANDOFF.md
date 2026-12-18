@@ -220,6 +220,8 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 
 ## Log (newest first)
 
+- **18 Dec:** Team of two. U-Iriamuzu (owner): development. Rachel Oni (@rachelakin on Telegram): business development, design, video compiling. Team answer updated in `docs/submission-answers.md`; the owner's Telegram handle is still to be filled in.
+
 - **18 Dec (submission answers):** Drafted all 15 CKBoost "Share your project details" answers in `docs/submission-answers.md`. They are market- and customer-focused, with sourced figures (MarketsandMarkets, OpenRouter State of AI 2026, Fireblocks and TRM Labs on x402) and stated TAM/SAM/SOM assumptions. `[brackets]` mark what only the owner can fill: team, team name, real user conversations, links. No user interviews have been done yet; don't claim any. The final-quest answers (pitch, video, hosted demo, what works) are at the end of the same file, in plain language. The owner must edit before submitting (the organisers penalise unedited AI text).
 
 - **18 Dec (public read-only hardening):** The Caddy route now returns 404 for `/auction/v1/admin/*` and 405 for public request writes, bid raises, and withdrawals. Public GETs for the dashboard, audit data, proof, anchors, and SSE remain available.

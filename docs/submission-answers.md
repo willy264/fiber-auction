@@ -6,7 +6,12 @@ Draft for the "Share your project details" quest. **Edit before submitting.** Th
 
 ## 1. Team update
 
-[N/A if you are solo. If someone joins: name, what they do (e.g. business development, design, outreach to providers), and how it complements the build work.]
+We are a team of two.
+
+- **U-Iriamuzu** ([your Telegram handle]): development. Built the product end to end: the auction market, the Fiber payment flow, the CKB on-chain records, the dashboard and the test suite, and runs the live server.
+- **Rachel Oni** (@rachelakin on Telegram): business development, design and video. Shapes the market and customer side of the project, designs how it looks and reads for users, and put together the demo video.
+
+Between us we cover building the product and taking it to market: one of us makes it work, the other makes sure the right people understand it and want it.
 
 ## 2. Team name
 
@@ -61,7 +66,7 @@ We start with open models for that reason.
 - OpenRouter alone handled 3.13 quadrillion tokens in the year to November 2026, 25 times the year before. Agents made up 79% of tokens and 54% of spend ([OpenRouter State of AI 2026](https://openrouter.ai/state-of-ai/2026)).
 - Agents paying per request is already happening: x402, the HTTP payment standard, passed 196 million transactions by November 2026 ([Fireblocks](https://www.fireblocks.com/blog/agent-economy-numbers-x402-data)). The average payment is only a few cents, and genuine agent volume is still small ([TRM Labs](https://www.trmlabs.com/trm-tech-blog/whos-actually-paying-measuring-ai-agent-payments-onchain)). Early, but moving.
 
-**Sizing (my assumptions, stated so you can challenge them):**
+**Sizing (our assumptions, stated so you can challenge them):**
 
 - **TAM, about $106B (2025):** all AI inference spending.
 - **SAM, about $5B:** inference bought by agents through third-party APIs.
@@ -90,7 +95,7 @@ We start with open models for that reason.
 
 ## 9. Product-market fit
 
-**Why I expect agents to adopt it:**
+**Why we expect agents to adopt it:**
 - It removes a pain they already have: retries and failures at busy hours.
 - It's cheaper than the alternative in calm periods: priority costs nothing then, while a flat "priority tier" charges extra all day. In our own test, agents paid half what a flat 2× priority tier would have charged.
 - The SDK fits in a few lines, and setting a budget and a maximum bid is all the configuration needed.
@@ -226,7 +231,7 @@ It runs on a server around the clock.
 - **Provider quality.** A provider could return a poor answer and still get paid. The public delivery record and future answer checks reduce this, but don't remove it.
 - **Model licences.** Reselling closed-model APIs usually breaks their terms, so we list open models and providers' own capacity only.
 - **Regulation:**
-  - Facilitating payments between third parties can count as money transmission in some places, such as the US (FinCEN rules) and the EU (MiCA, for crypto-asset service providers). The non-custodial design helps, but I'd need legal advice before mainnet, especially before adding stablecoins.
+  - Facilitating payments between third parties can count as money transmission in some places, such as the US (FinCEN rules) and the EU (MiCA, for crypto-asset service providers). The non-custodial design helps, but we'd need legal advice before mainnet, especially before adding stablecoins.
   - Data protection applies if prompts contain personal data. That's why answers are private to each request, and encrypted answers are on the roadmap.
 - **Price volatility** of CKB for providers, handled by offering stablecoin pricing.
 
@@ -238,13 +243,13 @@ Written so a non-technical judge or investor can follow. Fill in the `[brackets]
 
 ## 1. Project pitch
 
-AI agents, the software assistants that now make most requests to AI models, get stuck in the same slow queue whenever a popular model is busy, and paying more doesn't help them. I built a marketplace where an agent can pay a small, fair price to skip ahead when it's busy, and pays nothing if it doesn't get its answer. The money is held safely by the Fiber payment network and released to the provider only when the answer is delivered, so neither side has to trust the other.
+AI agents, the software assistants that now make most requests to AI models, get stuck in the same slow queue whenever a popular model is busy, and paying more doesn't help them. We built a marketplace where an agent can pay a small, fair price to skip ahead when it's busy, and pays nothing if it doesn't get its answer. The money is held safely by the Fiber payment network and released to the provider only when the answer is delivered, so neither side has to trust the other.
 
 ## 2. Demo video
 
 [Video link: unlisted YouTube or Google Drive]
 
-The video is under 2 minutes, recorded live from my server on the CKB test network. It follows one complete journey:
+The video is under 2 minutes, recorded live from our server on the CKB test network. It follows one complete journey:
 
 1. **The market:** a price chart shows priority is free when it's quiet and goes up only when more agents want answers than there are free slots.
 2. **An agent asks a real question** ("what is a payment channel?"). You see the payment locked through Fiber, the AI's answer arrive, and the payment released to the provider. It all takes about two seconds.
@@ -252,7 +257,7 @@ The video is under 2 minutes, recorded live from my server on the CKB test netwo
 4. **Proof nobody can cheat:** the market's record of every round and every bid is stamped onto the CKB blockchain, and a check confirms nothing was changed.
 
 **What's simulated in the demo:**
-- the agents are my own test programs, not outside customers;
+- the agents are our own test programs, not outside customers;
 - the AI model is a small free model running on an ordinary server, not a large commercial one;
 - all money is test-network CKB with no real value.
 
