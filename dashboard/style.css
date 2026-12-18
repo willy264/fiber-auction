@@ -148,4 +148,11 @@ tr.flash { animation: flash 1.2s ease-out; }
 .compare .save { color: var(--good); font-weight: 700; }
 .compare .more { color: var(--bad); font-weight: 700; }
 
+/* Market story */
+.story-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.9em; }
+.story-card { border: 1px solid var(--line); border-radius: 8px; padding: 0.8em 1em; }
+.story-card h3, .business-model h3 { margin: 0 0 0.3em; font-size: 1rem; }
+.story-card p, .business-model p { margin: 0; font-size: 0.9rem; color: var(--ink-2); }
+.business-model { margin-top: 0.9em; padding-top: 0.8em; border-top: 1px dashed var(--line); }
+
 .toast { position: fixed; bottom: 1.2em; right: 1.2em; background: var(--ink); color: #fff; padding: 0.7em 1em; border-radius: 8px; font-size: 0.92rem; z-index: 20; max-width: 420px; }

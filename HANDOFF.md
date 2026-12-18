@@ -2,7 +2,7 @@
 
 **For any agent continuing this work.** Read this file first. Then read `KICKOFF.md` (the owner's rules) and `docs/PRD.md` + `docs/BUILD-PLAN.md` (the approved plan). Update this file each time you finish a feature: add the entry to the log at the bottom, and correct the status, next-step and known-issue sections.
 
-Last updated: 17 Dec 2026
+Last updated: 18 Dec 2026
 
 ---
 
@@ -163,7 +163,7 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 | M10 | Reserved lanes | ❌ (could; only after the core works) |
 | M11 | Encrypted-answer mode | ❌ (could) |
 | M12 | Judge kit | ❌ |
-| M13 | README, docs, demo video | ✅ README done; narrated demo video made 18 Dec (`.data/video/demo.mp4`, scripts in `scripts/video/`); interviews still open |
+| M13 | README, docs, demo video | ✅ README and market/business-model section done; narrated demo video made 18 Dec (`.data/video/demo.mp4`, scripts in `scripts/video/`); interviews still open |
 
 ## 7. Next steps, in order (updated 18 Dec)
 
@@ -177,7 +177,7 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 >
 > **Top priorities now:**
 > - (a) A public read-only dashboard on 51.21.54.215 (Caddy site + maybe the AWS firewall): **asked the owner, waiting for approval.**
-> - (b) A market and business-model section: README plus a page on the public site, with sourced figures.
+> - (b) **Done 18 Dec:** market and business-model section in the README and dashboard, with sourced figures and the prototype's measured routing fee.
 > - (c) A longer video (4-6 min) with a contested auction, the proof panel, the Biscuit refusal and the market story.
 > - (d) A private GitHub repo for the judges.
 >
@@ -219,6 +219,8 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 ---
 
 ## Log (newest first)
+
+- **18 Dec (market story):** Added a market and business-model section to `README.md` and a public dashboard panel explaining bursty demand, fixed provider priority premiums, pay-on-delivery, and the prototype's Fiber routing-fee revenue. The figures link back to the checked-in congestion research. `npm test` remains 45/45; the local Docker daemon and browser automation were unavailable, so the Docker kit and a live visual check remain untested.
 
 - **18 Dec (demo video):** ElevenLabs set up (`npx @elevenlabs/cli onboard init`; key in `.env`, git-ignored; SDK is a devDependency). `video/script.json` holds 7 narrated scenes. `scripts/video/narrate.mjs` voices them with ElevenLabs (George, eleven_v4; 1,425 characters). `scripts/video/record.mjs` records the live server: the dashboard through a tunnel, plus real commands (a paid ask, chaos crash, verify-anchors) shown in a terminal panel. It builds `.data/video/demo.mp4` (1:53, 1080p). Re-record one scene with `record.mjs <sceneId>`; the final cut is re-joined automatically. The Docker kit is still untested: only 1.7 GB of RAM was free and Docker Desktop was not running.
 

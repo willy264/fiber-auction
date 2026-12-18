@@ -55,6 +55,18 @@ Details in [spike/RESULTS.md](spike/RESULTS.md); raw output in `spike/results/`.
 - **Anchor rules on-chain** (`scripts/anchor-type-check.mjs`): genesis and append accepted. Skipping a sequence number, lowering a provider's delivered count, destroying the chain and forging a second genesis were each rejected by CKB, with the script's own error codes (7, 11, 13, 15).
 - **Load replay (Gate 2), one hour, 1,014 requests through calm and peak**: no request left open, no payment left held, and every agent's and provider's Fiber balance moved by exactly what the market recorded, to the shannon. At peak the average priority price was 0.0123 CKB per request against 0.0006 CKB when calm. The zero-bid background agent waited, and 30 of its requests expired at peak.
 
+## Market and business model
+
+The market is for autonomous agents that can trade latency against money. An urgent task can bid for a scarce model slot while a background task waits. The bid is only charged when the provider returns an answer, and a failed request releases the hold in full.
+
+The demand signal is real but bursty. Datadog's 2026 telemetry found that 5% of LLM call spans returned an error in February, with 60% of those errors caused by rate limits. Providers already price around the same problem: OpenAI Fast mode is about 2x Standard, Gemini Priority is 75–100% more, and Anthropic fast mode has reached 6x standard pricing. DeepSeek publishes weekday peak windows at 2x its off-peak rate. These are useful reference points, while the prototype discovers a per-request priority price from live bids instead of applying a fixed premium. Sources and caveats are in [the congestion evidence](research/E-congestion-evidence.md).
+
+The first customers are developers running agents with a mix of urgent and deferrable work. The supply side is small GPU hosts and inference operators that want demand during peaks without taking card chargebacks. The market operator runs the auction and a Fiber hub, while providers keep their own nodes and funds.
+
+Revenue in this prototype comes from the hub's normal Fiber routing fee. A settled request pays the provider its base price plus the clearing price, and the hub earns the routing fee for forwarding the hold payment. There is no custodial balance and no extra platform fee in the demo. The live end-to-end measurement was 0.00002 CKB of routing fee on a 0.0205 CKB request. A production deployment could add a published market fee after validating that the auction still saves buyers money during peaks.
+
+The model has clear limits. It needs enough independent providers for a real supply market, demand that is actually sensitive to delay, and agents that keep a hard spending cap. The prototype does not promise answer quality, and priority applies only to the slots a provider exposes to the market. See [the honest limits](#honest-limits) before treating the demo as a service-level guarantee.
+
 ## Honest limits
 
 - **The market is trusted to judge "delivered".** It cannot steal: K never touches its node and it holds no funds.

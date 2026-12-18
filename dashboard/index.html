@@ -81,6 +81,29 @@
       <p class="cap" id="compare-cap">Settled requests seen in this session: what agents actually paid, against an assumed flat priority tier that charges 2× the base price for every request, calm or peak.</p>
       <div id="compare"></div>
     </section>
+
+    <section class="panel wide business" id="p-business">
+      <h2>Why this market exists</h2>
+      <p class="cap">Agents can trade money for latency when model capacity is scarce. The price moves with the queue, and the hold invoice means an unfinished request does not leave the agent's channel.</p>
+      <div class="story-grid">
+        <article class="story-card">
+          <h3>Demand arrives in bursts</h3>
+          <p>Datadog reported errors on 5% of LLM call spans in February 2026, with 60% of those errors caused by rate limits. See <a href="https://datadoghq.com/state-of-ai-engineering/" target="_blank" rel="noreferrer">the source report</a> and its caveats.</p>
+        </article>
+        <article class="story-card">
+          <h3>Priority already has a premium</h3>
+          <p><a href="https://developers.openai.com/api/docs/guides/priority-processing" target="_blank" rel="noreferrer">OpenAI Fast mode</a> is about 2× Standard, <a href="https://aistudio.google.com/docs/priority-inference" target="_blank" rel="noreferrer">Gemini Priority</a> is 75–100% more, and <a href="https://code.claude.com/docs/en/fast-mode" target="_blank" rel="noreferrer">Anthropic fast mode</a> has reached 6× standard pricing. This market discovers a per-request premium from bids instead of using one fixed tier.</p>
+        </article>
+        <article class="story-card">
+          <h3>Providers get paid after delivery</h3>
+          <p>The provider receives its base price and the clearing price only after the answer arrives. A crash, timeout, empty answer, or unpaid invoice cancels the hold and refunds the agent.</p>
+        </article>
+      </div>
+      <div class="business-model">
+        <h3>How the operator earns</h3>
+        <p>The prototype runs the auction and a Fiber hub. It earns the normal routing fee for forwarding each settled payment, while providers keep the request payment. The measured live request paid a 0.00002 CKB routing fee on a 0.0205 CKB total. There is no custodial balance or extra platform fee in this demo.</p>
+      </div>
+    </section>
   </main>
 
   <div id="toast" class="toast" hidden></div>
