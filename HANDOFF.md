@@ -165,12 +165,14 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 | M12 | Judge kit | ❌ |
 | M13 | README, docs, demo video | ✅ README done; narrated demo video made 18 Dec (`.data/video/demo.mp4`, scripts in `scripts/video/`); interviews still open |
 
-## 7. Next steps, in order
+## 7. Next steps, in order (updated 18 Dec)
 
-1. **M12 Docker kit (committed 36fba95, never built or run):** needs about 3-4 GB of free RAM (on 17 Dec only 1.7 GB was free, with Chrome and VS Code open). Start Docker Desktop, then `FAA_PORT=8410` (8400 is the live market) `docker compose -f docker/compose.yml up --build`. First run: model download + 6 faucet claims + ~15 min of channel opening. Fix whatever breaks, then commit.
-2. **Ask the owner** before making anything public on the server: the "hosted page" half of M12 and a public hub need a Caddy or AWS firewall change. Also ask before enabling auto-start after a server reboot.
-3. M13: demo video script and recording (owner), interview evidence (research/D).
-4. "Could" items: M10 reserved lanes, M11 encrypted-answer mode.
+1. **M12 Docker kit (`docker/`, never built or run).** It needs 3-4 GB of free RAM: the owner must close Chrome, Spotify and Steam and start Docker Desktop (VS Code cannot be closed: the agent runs in it). Then run `FAA_PORT=8410 docker compose -f docker/compose.yml up --build`. The first run downloads the model, makes 6 faucet claims and spends about 15 min opening channels. Fix whatever breaks, then commit.
+2. **Demo video:** done (`.data/video/demo.mp4`). Optional: re-record during a short `replay.mjs` run so the price moves live on camera.
+3. **The owner gives a private GitHub remote:** push `main` only, never the `backup/...` branch. Check there are no Claude trailers first (section 2).
+4. **Ask the owner:** a public dashboard (Caddy or AWS firewall change), and auto-start after a server reboot.
+5. Interviews (research/D); the organisers' "new projects only" rule.
+6. Could: M10 reserved lanes, M11 encrypted-answer mode.
 
 ## 8. Known issues and lessons (read before debugging)
 
