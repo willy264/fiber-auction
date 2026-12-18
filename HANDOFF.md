@@ -220,6 +220,8 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 
 ## Log (newest first)
 
+- **18 Dec:** Demo video uploaded by the owner: https://vimeo.com/1256613101. Linked in README and in `docs/submission-answers.md`, whose video and GitHub links are now filled in; the untested Docker kit line was removed.
+
 - **18 Dec (pushed):** `main` pushed to **https://github.com/willy264/fiber-auction** (PUBLIC, the owner's choice, made knowing the server address is in the docs). Push only `main`; never the `backup/before-removing-coauthor-lines` branch. No Claude trailers.
 
 - **18 Dec:** Team of two. U-Iriamuzu (owner): development. Rachel Oni (@rachelakin on Telegram): business development, design, video compiling. Team answer updated in `docs/submission-answers.md`; the owner's Telegram handle is still to be filled in.

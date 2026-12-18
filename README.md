@@ -7,6 +7,9 @@ anchored on CKB.
 
 Status: working prototype on **CKB testnet** (Fiber v0.10.1). Testnet CKB only, no real money.
 
+
+**Demo video:** https://vimeo.com/1256613101
+
 ## What happens to one request
 
 ```

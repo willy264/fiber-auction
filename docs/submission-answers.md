@@ -129,7 +129,7 @@ No token rewards or points. If usage only exists while incentives last, it isn't
 
 **User validation:** [add any real conversations, a Discord or Telegram poll, or a provider who said they'd try it. If there are none yet, say so plainly and give the date interviews start; judges respect that more than vague claims.]
 
-Demo video: [link]. Code and test results: [GitHub link].
+Demo video: https://vimeo.com/1256613101. Code and test results: https://github.com/willy264/fiber-auction (see `spike/RESULTS.md`).
 
 ## 11. User experience, onboarding and go-to-market
 
@@ -183,7 +183,7 @@ Fiber is what makes "pay only on delivery" possible for payments of a fraction o
 - **Public record.** Rounds, bids and delivery stats go into a signed, hash-chained log. Its Merkle root is written to CKB, and an on-chain type script enforces that the history only grows.
 - **Topology.** A hub with public channels to providers and private channels from agents. This works with Fiber's LSP model.
 
-Proof: [link to the demo video, and to `spike/RESULTS.md` on GitHub].
+Proof: demo video https://vimeo.com/1256613101; measured results https://github.com/willy264/fiber-auction/blob/main/spike/RESULTS.md
 
 ## 14. Technical implementation and roadmap
 
@@ -247,7 +247,7 @@ AI agents, the software assistants that now make most requests to AI models, get
 
 ## 2. Demo video
 
-[Video link: unlisted YouTube or Google Drive]
+https://vimeo.com/1256613101
 
 The video is under 2 minutes, recorded live from our server on the CKB test network. It follows one complete journey:
 
@@ -280,7 +280,7 @@ Everything else (the auction, the Fiber payments, the refunds and the blockchain
 2. When the answer arrives, the market hands over the key and the provider collects the money.
 3. If the answer never comes, the box is cancelled and the money goes straight back to the agent.
 
-Sending a request needs a funded Fiber node, which a judge won't have, so the video shows this part live. If you're technical and want to try it yourself, the code and step-by-step instructions are in the GitHub repo README: [GitHub link]. It also includes a Docker kit that sets up a whole test market [Docker kit: not yet tested; remove this line if still untested at submission].
+Sending a request needs a funded Fiber node, which a judge won't have, so the video shows this part live. If you're technical and want to try it yourself, the code and step-by-step instructions are in the GitHub repo README: https://github.com/willy264/fiber-auction.
 
 ## 4. What works now and what comes next
 
