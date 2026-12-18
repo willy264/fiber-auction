@@ -229,3 +229,74 @@ It runs on a server around the clock.
   - Facilitating payments between third parties can count as money transmission in some places, such as the US (FinCEN rules) and the EU (MiCA, for crypto-asset service providers). The non-custodial design helps, but I'd need legal advice before mainnet, especially before adding stablecoins.
   - Data protection applies if prompts contain personal data. That's why answers are private to each request, and encrypted answers are on the roadmap.
 - **Price volatility** of CKB for providers, handled by offering stablecoin pricing.
+
+---
+
+# Final submission quest: draft answers (plain language)
+
+Written so a non-technical judge or investor can follow. Fill in the `[brackets]`.
+
+## 1. Project pitch
+
+AI agents, the software assistants that now make most requests to AI models, get stuck in the same slow queue whenever a popular model is busy, and paying more doesn't help them. I built a marketplace where an agent can pay a small, fair price to skip ahead when it's busy, and pays nothing if it doesn't get its answer. The money is held safely by the Fiber payment network and released to the provider only when the answer is delivered, so neither side has to trust the other.
+
+## 2. Demo video
+
+[Video link: unlisted YouTube or Google Drive]
+
+The video is under 2 minutes, recorded live from my server on the CKB test network. It follows one complete journey:
+
+1. **The market:** a price chart shows priority is free when it's quiet and goes up only when more agents want answers than there are free slots.
+2. **An agent asks a real question** ("what is a payment channel?"). You see the payment locked through Fiber, the AI's answer arrive, and the payment released to the provider. It all takes about two seconds.
+3. **Something goes wrong on purpose:** I crash the provider after the money is locked. The agent gets back every last unit of its money. No answer, no payment.
+4. **Proof nobody can cheat:** the market's record of every round and every bid is stamped onto the CKB blockchain, and a check confirms nothing was changed.
+
+**What's simulated in the demo:**
+- the agents are my own test programs, not outside customers;
+- the AI model is a small free model running on an ordinary server, not a large commercial one;
+- all money is test-network CKB with no real value.
+
+Everything else (the auction, the Fiber payments, the refunds and the blockchain records) is real and running.
+
+## 3. Hosted demo and testing instructions
+
+**Live dashboard:** [public link, once it is published on the server]
+
+**What a judge can see there, without installing anything:**
+- **Clearing price per round:** what priority cost every 10 seconds. A value of 0 means it was free because the model wasn't busy.
+- **Providers:** each AI provider, its price, and its public record of answers delivered and failed.
+- **Live requests:** every request and where its payment stands:
+  - "Settled" means the answer was delivered and the provider got paid;
+  - "Cancelled" means the request failed and the agent was refunded.
+- **CKB anchors:** links to the blockchain records. Click "explorer" to see each one on the public CKB testnet explorer.
+
+**What happens behind the screen, with Fiber:**
+1. The agent's payment goes into a Fiber "hold invoice": think of it as money in a locked box that only the provider can open, and only with a key the market hands over once the answer arrives.
+2. When the answer arrives, the market hands over the key and the provider collects the money.
+3. If the answer never comes, the box is cancelled and the money goes straight back to the agent.
+
+Sending a request needs a funded Fiber node, which a judge won't have, so the video shows this part live. If you're technical and want to try it yourself, the code and step-by-step instructions are in the GitHub repo README: [GitHub link]. It also includes a Docker kit that sets up a whole test market [Docker kit: not yet tested; remove this line if still untested at submission].
+
+## 4. What works now and what comes next
+
+**What works today (live on the CKB test network, running around the clock):**
+- Agents can ask a question, bid for priority, pay through Fiber, and get an AI answer back in about two seconds.
+- If anything fails (the provider crashes, freezes or returns nothing), the agent is refunded in full automatically. All 5 failure tests passed.
+- In a one-hour stress test of 1,014 requests, every payment balanced exactly. Not a single unit of money was lost or double-counted.
+- Anyone can check the market's history on the CKB blockchain, and the blockchain itself rejects any attempt to rewrite it.
+- The market can only create and collect invoices on a provider's payment node. It can't spend the provider's money.
+
+**What's simulated or incomplete:**
+- the agents are test programs;
+- the AI model is small and runs on an ordinary server;
+- test-network money only;
+- there's one market operator;
+- connecting a new agent still takes a few technical steps.
+
+**What comes next:**
+1. **Talk to real users:** agent builders and owners of spare GPU capacity. This is the most important step. [Add any findings from user conversations since Quest 2 here; if there were none, say they start in January.]
+2. **Make joining simple:** a one-step setup for agents, and plug-ins for popular agent-building tools.
+3. **Real providers:** connect larger AI models on proper graphics cards.
+4. **Guaranteed lanes:** let agents that need it reserve capacity ahead of time.
+5. **Private answers:** answers that only the asking agent can read.
+6. **Move to the real CKB network,** with the option of pricing in a stable digital dollar so providers aren't exposed to price swings.
