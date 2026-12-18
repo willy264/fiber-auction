@@ -155,7 +155,7 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 | M3 | Payment loop | ✅ works live on testnet (17 Dec) |
 | M4 | Provider adapter | ✅ done (committed), real inference verified |
 | M5 | Agent SDK + autobidder + CLI | ✅ done, works live |
-| M6 | Dashboard | ✅ done (committed 17 Dec); needs a visual check in a browser |
+| M6 | Dashboard | ✅ done (committed 17 Dec); fixture mode checked in headless Edge 18 Dec with no JS errors; live public view still needs checking |
 | M7 | CKB anchors | ✅ done (committed); the market's anchor service is running |
 | M7b | Append-only type script (Rust) | ✅ done 17 Dec (50a077e): deployed on testnet, 4 attacks rejected by CKB. The market's anchor service starts a new **typed** chain (from record 1) at its next restart |
 | M8 | Biscuit-scoped market control | ✅ done 17 Dec, applied live to provA/provB (market token: invoices only, expires 2027-03-17; re-mint with `nodes.mjs biscuit`) |
@@ -219,6 +219,8 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 ---
 
 ## Log (newest first)
+
+- **18 Dec (dashboard UX):** Added a visible fixture-demo link with a live-market return link, keyboard-accessible request rows, focus styling, mobile-safe wrappers for rounds and anchors, an explicit admin-token label, table accessibility labels, retrying recent-request loading after a transient failure, and proof polling that stops at final states. Headless Edge fixture check passed with 28 requests, 10 rounds, 3 anchors, and no JS errors. `npm test` remains 45/45.
 
 - **18 Dec (market story):** Added a market and business-model section to `README.md` and a public dashboard panel explaining bursty demand, fixed provider priority premiums, pay-on-delivery, and the prototype's Fiber routing-fee revenue. The figures link back to the checked-in congestion research. `npm test` remains 45/45; the local Docker daemon and browser automation were unavailable, so the Docker kit and a live visual check remain untested.
 

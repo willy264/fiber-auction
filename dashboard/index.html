@@ -10,9 +10,12 @@
   <div id="demo-banner" class="demo-banner" hidden>DEMO DATA: sample fixture, not live. Remove <code>?demo=1</code> for the live market.</div>
 
   <header class="top">
-    <h1>Fiber agent auction</h1>
+    <div class="brand">
+      <h1>Fiber agent auction</h1>
+      <a id="demo-link" class="demo-link" href="?demo=1">Open fixture demo</a>
+    </div>
     <div class="stats">
-      <span class="stat"><span id="conn" class="conn off">connecting…</span></span>
+      <span class="stat"><span id="conn" class="conn off" aria-live="polite">connecting…</span></span>
       <span class="stat"><small>round</small><b id="h-round">–</b></span>
       <span class="stat"><small>queued</small><b id="h-queue">–</b></span>
       <span class="stat"><small>free slots</small><b id="h-free">–</b></span>
@@ -36,6 +39,7 @@
         <summary>Demo controls (admin token)</summary>
         <p class="cap">For the demo only: break a provider on purpose to show that the agent gets its money back.</p>
         <form id="token-form">
+          <label for="token">Admin token</label>
           <input id="token" type="password" placeholder="admin token" autocomplete="off">
           <button type="submit">Save</button>
           <button type="button" id="token-clear">Forget</button>
@@ -47,7 +51,7 @@
       <h2>Live requests</h2>
       <p class="cap">Every request an agent sends, and where its payment stands. Click a row to see the proof from the Fiber nodes.</p>
       <div class="table-wrap">
-        <table class="reqs">
+        <table class="reqs" aria-label="Live requests">
           <thead><tr><th>Request</th><th>Agent</th><th class="num">Bid (CKB)</th><th>State</th><th>Provider</th><th class="num">Priority (CKB)</th><th class="num">Total (CKB)</th><th>Mode</th></tr></thead>
           <tbody id="reqs"><tr><td colspan="8" class="empty">No requests yet.</td></tr></tbody>
         </table>
@@ -66,13 +70,13 @@
     <section class="panel" id="p-rounds">
       <h2>Rounds and every bid</h2>
       <p class="cap">Every bid of every round is published, so the operator can't hide a shill bid.</p>
-      <div id="rounds"></div>
+      <div id="rounds" class="table-wrap"></div>
     </section>
 
     <section class="panel" id="p-anchors">
       <h2>CKB anchors</h2>
       <p class="cap">The signed round log is hashed into a Merkle root and written on CKB, so it can't be rewritten later.</p>
-      <div id="anchors"></div>
+      <div id="anchors" class="table-wrap"></div>
       <p class="cap">Check it yourself: <code>node scripts/verify-anchors.mjs</code></p>
     </section>
 
@@ -106,7 +110,7 @@
     </section>
   </main>
 
-  <div id="toast" class="toast" hidden></div>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
   <script type="module" src="app.js"></script>
 </body>
 </html>

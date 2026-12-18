@@ -97,8 +97,10 @@ async function loadMarket() {
     const m = await api("/v1/market");
     S.market = m;
     if (!S.backlog) { // once per page load: the newest requests, so a page opened mid-run is not empty
-      S.backlog = true;
-      try { for (const v of (await api("/v1/requests?recent=40")).requests ?? []) upsertReq(v, false); } catch {}
+      try {
+        for (const v of (await api("/v1/requests?recent=40")).requests ?? []) upsertReq(v, false);
+        S.backlog = true;
+      } catch {}
     }
     for (const v of m.open ?? []) upsertReq(v, false);
     if (!DEMO) setConn(sse.ok, sse.ok ? "live" : "live updates reconnecting…");
@@ -318,7 +320,7 @@ function renderRequests() {
   tb.textContent = "";
   if (!rows.length) tb.append(h("tr", {}, h("td", { colspan: 8, class: "empty" }, S.market ? "No requests yet. They appear here as agents submit them." : "Waiting for the market…")));
   for (const r of rows) {
-    const tr = h("tr", { class: "row" + (r.id === P.id ? " sel" : "") + (r._flash && Date.now() - r._flash < 1200 ? " flash" : ""), onclick: () => select(r.id), title: r.reason ?? "" },
+    const tr = h("tr", { class: "row" + (r.id === P.id ? " sel" : "") + (r._flash && Date.now() - r._flash < 1200 ? " flash" : ""), role: "button", tabindex: "0", "aria-label": `${r.agent} ${r.state} request ${short(r.id)}`, onclick: () => select(r.id), onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(r.id); } }, title: r.reason ?? "" },
       h("td", { class: "mono" }, short(r.id)),
       h("td", {}, r.agent),
       h("td", { class: "num" }, ckb(r.bid)),
@@ -346,6 +348,7 @@ function select(id) {
 function closeProof() {
   clearInterval(P.timer);
   P.id = null;
+  P.timer = null;
   $("#p-proof").hidden = true;
   schedule("requests");
 }
@@ -365,6 +368,10 @@ async function pollProof() {
   else if (b && !P.first) P.first = { local: big(b.local), held: big(b.held), finalAtStart: FINAL.has(view.state) };
   if (proof?.agent_pending_tlcs?.length) P.sawTlc = true;
   renderProof(view, proof);
+  if (view && FINAL.has(view.state)) {
+    clearInterval(P.timer);
+    P.timer = null;
+  }
 }
 
 function track(steps, cur) {
@@ -404,7 +411,7 @@ function renderProof(v, pr) {
       pay?.failed_error ? h("p", { class: "note" }, `Fiber says: ${pay.failed_error}`) : null,
       pay?.fee != null ? h("p", { class: "note" }, `Routing fee: ${ckb(pay.fee)} CKB`) : null,
       h("h3", {}, "Agent's pending TLCs for this payment hash"),
-      tlcs.length ? h("table", {}, h("tbody", {}, tlcs.map((t) => h("tr", {},
+      tlcs.length ? h("table", { "aria-label": "Pending payment channel entries" }, h("thead", {}, h("tr", {}, h("th", {}, "Channel"), h("th", {}, "Amount"), h("th", {}, "Status"), h("th", {}, "State"))), h("tbody", {}, tlcs.map((t) => h("tr", {},
         h("td", { class: "mono" }, shortHash(t.channel)), h("td", { class: "num" }, `${ckb(t.amount)} CKB`), h("td", {}, fmtStatus(t.status)),
         h("td", {}, t.held ? pill("holding money", "") : pill("being removed", ""))))))
         : h("p", { class: "note" }, P.sawTlc ? "Gone: the TLC was removed, so the money is no longer in flight." : "None: no money is in flight for this request."));
@@ -509,7 +516,7 @@ function renderRounds() {
       h("summary", {}, h("b", {}, `Round ${r.round}`), h("span", { class: "price-b" }, `${ckb(r.price)} CKB`),
         h("span", { class: "tag" + (r.contested ? "" : " grey") }, r.contested ? "contested" : "calm"),
         h("span", { class: "cap", style: "margin:0" }, `${bids.length} bid${bids.length === 1 ? "" : "s"} · ${r.k} free slot${r.k === 1 ? "" : "s"}${r.at ? " · " + clock(r.at) : ""}`)),
-      h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "Request"), h("th", {}, "Agent"), h("th", { class: "num" }, "Bid (CKB)"), h("th", {}, "Outcome"))),
+      h("table", { "aria-label": `Bids in round ${r.round}` }, h("thead", {}, h("tr", {}, h("th", {}, "Request"), h("th", {}, "Agent"), h("th", { class: "num" }, "Bid (CKB)"), h("th", {}, "Outcome"))),
         h("tbody", {}, bids.map((b) => h("tr", {}, h("td", { class: "mono" }, short(b.req)), h("td", {}, b.agent), h("td", { class: "num" }, ckb(b.bid)), h("td", {}, outcome.get(b.req) ?? "still queued"))))),
       h("p", { class: "note" }, `Clearing price ${ckb(r.price)} CKB (reserve ${ckb(r.reserve)}). Winners ${r.winners?.length ?? 0}, standby ${r.standby?.length ?? 0}, over cap ${r.over_cap?.length ?? 0}.${r.log_seq ? ` Log record #${r.log_seq}.` : ""}`));
     d.addEventListener("toggle", () => (d.open ? S.openRounds.add(r.round) : S.openRounds.delete(r.round)));
@@ -531,7 +538,7 @@ function renderAnchors() {
   if (a.last_error) box.append(h("p", { class: "err" }, `Last error: ${a.last_error}`));
   if (a.funding_note) box.append(h("p", { class: "note" }, `Funding: ${a.funding_note}`));
   if (!a.anchors?.length) return box.append(h("p", { class: "empty" }, "No anchors written yet."));
-  box.append(h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "#"), h("th", {}, "Log records"), h("th", {}, "Merkle root"), h("th", {}, "Providers (delivered / cancelled)"), h("th", {}, "Tx"))),
+  box.append(h("table", { "aria-label": "CKB anchor chain" }, h("thead", {}, h("tr", {}, h("th", {}, "#"), h("th", {}, "Log records"), h("th", {}, "Merkle root"), h("th", {}, "Providers (delivered / cancelled)"), h("th", {}, "Tx"))),
     h("tbody", {}, a.anchors.map((x) => h("tr", {},
       h("td", {}, x.seq), h("td", {}, `${x.fromRecord}–${x.toRecord}`), h("td", { class: "mono", title: x.root }, shortHash(x.root)),
       h("td", {}, (x.providers ?? []).map((p) => `${p.id} ${p.delivered}/${p.cancelled}`).join(", ") || "–"),
@@ -552,7 +559,7 @@ function renderCompare() {
       h("td", { class: "num " + (diff >= 0n ? "save" : "more") }, rs.length ? (diff >= 0n ? `${ckb(diff)} cheaper` : `${ckb(-diff)} dearer`) : "–"));
   };
   const calm = rows.filter((r) => !(big(r.priority_price) > 0n)), peak = rows.filter((r) => big(r.priority_price) > 0n);
-  box.append(h("table", { class: "compare" },
+  box.append(h("table", { class: "compare", "aria-label": "Auction versus fixed-price comparison" },
     h("thead", {}, h("tr", {}, h("th", {}, ""), h("th", { class: "num" }, "Settled"), h("th", { class: "num" }, "Auction: paid (CKB)"), h("th", { class: "num" }, "Flat 2× base (CKB)"), h("th", { class: "num" }, "Auction vs flat (CKB)"))),
     h("tbody", {}, group("Calm (priority price 0)", calm), group("Peak (contested rounds)", peak), group("All", rows))));
 }
@@ -596,6 +603,11 @@ function initToken() {
 async function main() {
   $("#proof-close").addEventListener("click", closeProof);
   initToken();
+  const demoLink = $("#demo-link");
+  if (DEMO) {
+    demoLink.href = "/";
+    demoLink.textContent = "Back to live market";
+  }
   if (DEMO) {
     $("#demo-banner").hidden = false;
     document.title = "DEMO DATA · " + document.title;
