@@ -155,7 +155,7 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 | M3 | Payment loop | ✅ works live on testnet (17 Dec) |
 | M4 | Provider adapter | ✅ done (committed), real inference verified |
 | M5 | Agent SDK + autobidder + CLI | ✅ done, works live |
-| M6 | Dashboard | ✅ done (committed 17 Dec); fixture mode checked in headless Edge 18 Dec with no JS errors; live public view still needs checking |
+| M6 | Dashboard | ✅ done (committed 17 Dec); fixture mode checked in headless Edge 18 Dec with no JS errors; public route is live under `/auction/` |
 | M7 | CKB anchors | ✅ done (committed); the market's anchor service is running |
 | M7b | Append-only type script (Rust) | ✅ done 17 Dec (50a077e): deployed on testnet, 4 attacks rejected by CKB. The market's anchor service starts a new **typed** chain (from record 1) at its next restart |
 | M8 | Biscuit-scoped market control | ✅ done 17 Dec, applied live to provA/provB (market token: invoices only, expires 2027-03-17; re-mint with `nodes.mjs biscuit`) |
@@ -176,7 +176,7 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 > - **Winners:** about end of Jan or early Feb.
 >
 > **Top priorities now:**
-> - (a) A public read-only dashboard on 51.21.54.215 (Caddy site + maybe the AWS firewall): **asked the owner, waiting for approval.**
+> - (a) **Done 18 Dec:** public read-only dashboard via additive Caddy route at `https://51-21-54-215.sslip.io/auction/` and `http://51.21.54.215/auction/`; Fiber/RPC/admin ports remain private.
 > - (b) **Done 18 Dec:** market and business-model section in the README and dashboard, with sourced figures and the prototype's measured routing fee.
 > - (c) A longer video (4-6 min) with a contested auction, the proof panel, the Biscuit refusal and the market story.
 > - (d) A private GitHub repo for the judges.
@@ -210,7 +210,7 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 ## 9. Decisions still waiting on the owner
 
 - **A git remote:** none has been given yet; never push until there is one.
-- **On the shared server:** a public dashboard (Caddy or AWS firewall change) and auto-start after a reboot.
+- **On the shared server:** the public dashboard is live through Caddy; auto-start after a reboot still needs a separate approval.
 
 - **Spending:** the VM, Vast.ai GPU hours and API credit (see §2).
 - **Interviews** (research/D): does the owner send them, or does the agent draft them? Planned after 18 Dec.
@@ -219,6 +219,8 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 ---
 
 ## Log (newest first)
+
+- **18 Dec (public dashboard):** With explicit owner approval, added an additive Caddy route on the shared server. `https://51-21-54-215.sslip.io/auction/` serves the live dashboard over HTTPS, and `http://51.21.54.215/auction/` serves the approved IP route over HTTP. The existing Mlango/Handoff site and hub WebSocket host remain in place. Public live and fixture checks passed with no JavaScript errors.
 
 - **18 Dec (public path prep):** Dashboard API and SSE URLs now retain a Caddy path prefix, so the live interface works under `/auction/` as well as `/`. This is ready for the approved additive route on the shared server.
 
