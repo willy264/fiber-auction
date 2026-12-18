@@ -220,6 +220,8 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 
 ## Log (newest first)
 
+- **18 Dec (submission answers):** Drafted all 15 CKBoost "Share your project details" answers in `docs/submission-answers.md`. They are market- and customer-focused, with sourced figures (MarketsandMarkets, OpenRouter State of AI 2026, Fireblocks and TRM Labs on x402) and stated TAM/SAM/SOM assumptions. `[brackets]` mark what only the owner can fill: team, team name, real user conversations, links. No user interviews have been done yet; don't claim any. The owner must edit before submitting (the organisers penalise unedited AI text).
+
 - **18 Dec (public read-only hardening):** The Caddy route now returns 404 for `/auction/v1/admin/*` and 405 for public request writes, bid raises, and withdrawals. Public GETs for the dashboard, audit data, proof, anchors, and SSE remain available.
 
 - **18 Dec (public dashboard):** With explicit owner approval, added an additive Caddy route on the shared server. `https://51-21-54-215.sslip.io/auction/` serves the live dashboard over HTTPS, and `http://51.21.54.215/auction/` serves the approved IP route over HTTP. The existing Mlango/Handoff site and hub WebSocket host remain in place. Public live and fixture checks passed with no JavaScript errors.
