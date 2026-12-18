@@ -1,0 +1,49 @@
+{
+  "title": "Fiber agent auction: demo",
+  "voice": { "voiceId": "JBFqnCBsd6RMkjVDRZzb", "name": "George (ElevenLabs pre-made)", "modelId": "eleven_v4", "stability": 0.55, "similarityBoost": 0.75 },
+  "size": [1920, 1080],
+  "scenes": [
+    {
+      "id": "s1-intro",
+      "narration": "When AI inference gets congested, every agent waits in the same queue, and paying more doesn't get you served any sooner. Fiber Agent Auction changes that. Agents bid for priority, and every request is paid over the Fiber Network on CKB.",
+      "card": { "title": "Fiber agent auction", "sub": "Agents bid for priority on congested AI inference.<br>Paid over Fiber. Settled only on delivery." },
+      "cardSeconds": 5,
+      "dash": [[0, "#p-chart"]]
+    },
+    {
+      "id": "s2-auction",
+      "narration": "Every ten seconds, the market runs a uniform-price auction. When more requests bid than there are free model slots, the price rises. When it's calm, priority is free. Every bid of every round is published, so the operator can't hide a shill bid.",
+      "dash": [[0, "#p-chart"], [9, "#p-rounds"]]
+    },
+    {
+      "id": "s3-paid-request",
+      "narration": "Here, an agent asks a real question. It pays with a Fiber hold invoice. The money is locked in the channel, but the provider can only claim it by delivering the answer. Once the answer arrives, the market releases the preimage and the payment settles.",
+      "term": "node src/agent/cli.mjs agent1 ask \"In one sentence, what is a payment channel?\" --bid 0.05 --tokens 40",
+      "termFilter": "^  [0-9]|\"state\"|\"provider\"|\"answer\"|\"verified\"|\"wall_ms\"|ttft",
+      "dash": [[0, "#p-requests"]]
+    },
+    {
+      "id": "s4-refund",
+      "narration": "Now we crash the provider after the money is locked. The market cancels the hold invoice, and the agent gets every shannon back. No answer, no payment.",
+      "term": "node scripts/chaos.mjs crash",
+      "dash": [[0, "#p-requests"]]
+    },
+    {
+      "id": "s5-anchors",
+      "narration": "The signed round log is hashed into a Merkle root and written to CKB. A Rust type script on chain rejects any fork, gap or rewrite of that history, even when the market's own key signs it. Anyone can check it.",
+      "term": "node scripts/verify-anchors.mjs",
+      "dash": [[0, "#p-anchors"]]
+    },
+    {
+      "id": "s6-numbers",
+      "narration": "The market's access to the provider nodes is limited by Biscuit tokens: invoices only, it can't spend. In testing, a one-hour load replay ran over a thousand requests, and every balance reconciled to the shannon.",
+      "dash": [[0, "#p-providers"], [7, "#p-compare"]]
+    },
+    {
+      "id": "s7-close",
+      "narration": "Fiber Agent Auction. Pay for priority, and only when you're served. Everything you just saw ran live on the CKB testnet.",
+      "card": { "title": "Fiber agent auction", "sub": "Lock 117 ms · release 107 ms · refunds to the shannon<br>1,014 requests in a 1-hour replay, balances reconciled" },
+      "cardSeconds": 99
+    }
+  ]
+}

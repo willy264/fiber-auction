@@ -17,5 +17,8 @@
   "dependencies": {
     "@biscuit-auth/biscuit-wasm": "^0.7.0",
     "@ckb-ccc/core": "^1.12.0"
+  },
+  "devDependencies": {
+    "@elevenlabs/elevenlabs-js": "^2.85.0"
   }
 }

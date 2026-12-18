@@ -163,7 +163,7 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 | M10 | Reserved lanes | ❌ (could; only after the core works) |
 | M11 | Encrypted-answer mode | ❌ (could) |
 | M12 | Judge kit | ❌ |
-| M13 | README, docs, demo video | 🔄 README.md written 17 Dec (real-vs-simulated, measured numbers, honest limits, runbook); measured numbers including Gate 2; no video yet |
+| M13 | README, docs, demo video | ✅ README done; narrated demo video made 18 Dec (`.data/video/demo.mp4`, scripts in `scripts/video/`); interviews still open |
 
 ## 7. Next steps, in order
 
@@ -200,6 +200,8 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 ---
 
 ## Log (newest first)
+
+- **18 Dec (demo video):** ElevenLabs set up (`npx @elevenlabs/cli onboard init`; key in `.env`, git-ignored; SDK is a devDependency). `video/script.json` holds 7 narrated scenes. `scripts/video/narrate.mjs` voices them with ElevenLabs (George, eleven_v4; 1,425 characters). `scripts/video/record.mjs` records the live server: the dashboard through a tunnel, plus real commands (a paid ask, chaos crash, verify-anchors) shown in a terminal panel. It builds `.data/video/demo.mp4` (1:53, 1080p). Re-record one scene with `record.mjs <sceneId>`; the final cut is re-joined automatically. The Docker kit is still untested: only 1.7 GB of RAM was free and Docker Desktop was not running.
 
 - **18 Dec:** With the owner's approval, rewrote the commit messages to drop every Claude trailer. The code tree is byte-identical, 45 tests pass, and the server's copy was replaced with the clean history; the stack kept running.
 
