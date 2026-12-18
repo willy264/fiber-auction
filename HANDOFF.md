@@ -220,6 +220,8 @@ node src/monitor/main.mjs report       # writes .data/monitor/profile.json + rep
 
 ## Log (newest first)
 
+- **18 Dec (public read-only hardening):** The Caddy route now returns 404 for `/auction/v1/admin/*` and 405 for public request writes, bid raises, and withdrawals. Public GETs for the dashboard, audit data, proof, anchors, and SSE remain available.
+
 - **18 Dec (public dashboard):** With explicit owner approval, added an additive Caddy route on the shared server. `https://51-21-54-215.sslip.io/auction/` serves the live dashboard over HTTPS, and `http://51.21.54.215/auction/` serves the approved IP route over HTTP. The existing Mlango/Handoff site and hub WebSocket host remain in place. Public live and fixture checks passed with no JavaScript errors.
 
 - **18 Dec (public path prep):** Dashboard API and SSE URLs now retain a Caddy path prefix, so the live interface works under `/auction/` as well as `/`. This is ready for the approved additive route on the shared server.
